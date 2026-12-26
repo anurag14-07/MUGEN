@@ -40,6 +40,10 @@ export function createPgBoss(
     connectionString: databaseUrl,
     max: 5,
     application_name: "osquest-worker-boss",
+    // Migration 0010 pre-creates and owns the pgboss schema. pg-boss still runs
+    // CREATE SCHEMA IF NOT EXISTS unless this is disabled, which requires
+    // database-level CREATE that the least-privilege worker role does not have.
+    createSchema: false,
     maintenanceIntervalSeconds: intervals.maintenanceIntervalSeconds,
     superviseIntervalSeconds: intervals.maintenanceIntervalSeconds,
     monitorIntervalSeconds: intervals.maintenanceIntervalSeconds,
