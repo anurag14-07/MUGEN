@@ -1,0 +1,28 @@
+app = "osquest-worker"
+primary_region = "sin"
+kill_signal = "SIGTERM"
+kill_timeout = "45s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  WORKER_PORT = "8081"
+  LOG_LEVEL = "info"
+  PGBOSS_POLL_INTERVAL_SECONDS = "5"
+  PGBOSS_MAINTENANCE_INTERVAL_SECONDS = "120"
+
+[checks.health]
+  type = "http"
+  port = 8081
+  path = "/healthz"
+  interval = "15s"
+  timeout = "3s"
+  grace_period = "15s"
+  method = "GET"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  cpus = 1

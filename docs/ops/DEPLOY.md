@@ -10,8 +10,18 @@ Target topology:
 | Cache/CDN | Vercel edge | Cached pages use `unstable_cache` tags; add edge rate limits in Vercel Firewall/Cloudflare. |
 | Error tracking | Sentry-compatible DSN (optional) | Scrubbed envelopes only; no request headers/bodies/identities. |
 
-Nothing in this document was deployed from this checkout. Provider projects,
-domains, secrets, alerts and backups are owner actions.
+Provider projects, domains, secrets, alerts and backups are owner actions; the
+2026-12-26 production deployment is recorded below and in
+`docs/DECISIONS.md`.
+
+Production deployment status (2026-12-26): Vercel project `osquest` serves the
+provisional alias `https://osquest-ten.vercel.app`, Neon project `osquest`
+(`noisy-mouse-86681297`, Singapore) has all migrations applied, and Fly app
+`osquest-worker` (`sin`) builds, starts, registers all queues and passes
+`/healthz`. The Fly trial account stops the machine after 5 minutes until
+billing is added at https://fly.io/trial (then start the machine again); the
+Cloudflare custom domain, preview/staging environments, Sentry DSN, alerts and
+backups remain owner actions. See `docs/DECISIONS.md` for the deployment record.
 
 ## Environments
 
@@ -87,6 +97,17 @@ If the group roles already exist (migration 0010 is idempotent), the first two
 the `pgboss` schema to that role; it also needs `CREATEROLE` if 0010 runs before
 the group roles exist. `citext` is a trusted extension in Postgres 16, so the
 migration role does not need superuser for `CREATE EXTENSION`.
+
+PostgreSQL also requires the new owner to hold `CREATE` on schema `public` to
+accept the materialized-view ownership transfers in 0010. On a fresh Neon
+database, as the database owner run
+`GRANT CREATE ON SCHEMA public TO osquest_worker;`, run
+`pnpm db:migrate` with `osquest_migrator`, then immediately run
+`REVOKE CREATE ON SCHEMA public FROM osquest_worker;` so the worker keeps no
+schema-level `CREATE` on `public`. The worker only creates objects in its
+`pgboss` schema, and `createPgBoss` passes `createSchema: false` so pg-boss
+does not issue `CREATE SCHEMA IF NOT EXISTS pgboss` (which would require
+database-level `CREATE`).
 
 Connection strings:
 

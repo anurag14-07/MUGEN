@@ -1,0 +1,27 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+.next
+**/.next
+.turbo
+**/.turbo
+dist
+**/dist
+coverage
+test-results
+playwright-report
+*.log
+
+# The worker image only needs the worker package and its workspace dependencies.
+apps/web
+docs
+scripts
+docker
+packages/db/drizzle
+packages/db/src/test-support
+**/*.test.ts
+**/*.test.tsx
