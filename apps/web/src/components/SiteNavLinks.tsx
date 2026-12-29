@@ -20,17 +20,16 @@ const ADMIN_ITEM: SiteNavItem = { href: "/admin", label: "Admin" };
 
 /**
  * Metallic header navigation track. The frosted cool-slate slider follows the
- * hovered or focused link and settles back on the current route; the homepage
- * keeps Projects highlighted like the supplied header reference. Position is
- * written through CSSOM so SSR output stays free of inline styles under CSP.
+ * hovered or focused link and settles back on the current route; on the home
+ * page no item is highlighted until hovered or focused. Position is written
+ * through CSSOM so SSR output stays free of inline styles under CSP.
  */
 export function SiteNavLinks({ isAdmin = false }: { readonly isAdmin?: boolean }) {
   const pathname = usePathname();
   const items = isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
-  const currentHref =
+  const activeHref =
     items.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.href ??
     null;
-  const activeHref = currentHref ?? (pathname === "/" ? "/projects" : null);
   const [previewHref, setPreviewHref] = useState<string | null>(null);
   const targetHref = previewHref ?? activeHref;
   const trackRef = useRef<HTMLSpanElement | null>(null);

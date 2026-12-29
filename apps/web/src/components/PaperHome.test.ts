@@ -2,19 +2,20 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({ pathname: "/projects" }));
+
 vi.mock("next/link", () => ({
   default: (props: { href: string; children?: ReactNode; [key: string]: unknown }) => {
     const { href, children, ...rest } = props;
     return createElement("a", { href, ...rest }, children);
   },
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/projects" }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("@/app/login/actions", () => ({
   signInWithGitHub: vi.fn(),
   signOutOfOsQuest: vi.fn(),
 }));
 
-import type { RepoCardData } from "@/lib/data";
 import type { Viewer } from "@/lib/viewer";
 import { ExpChip } from "./ExpChip";
 import { ExploreProjectsButton } from "./ExploreProjectsButton";
@@ -34,37 +35,6 @@ const VIEWER: Viewer = {
   tierName: "Radiant",
   isAdmin: false,
 };
-
-function repo(index: number, overrides: Partial<RepoCardData> = {}): RepoCardData {
-  const name = `project-${index}`;
-  return {
-    id: `repo-${index}`,
-    githubId: String(1000 + index),
-    nodeId: `R_${index}`,
-    owner: "acme",
-    name,
-    fullName: `acme/${name}`,
-    description: `Description ${index}`,
-    summary: `Curated summary ${index}`,
-    primaryLanguage: "TypeScript",
-    topics: ["cli", "tools"],
-    licenseSpdx: "MIT",
-    stars: 1200 - index,
-    forks: 10,
-    openIssuesCount: 5,
-    pushedAt: "2026-12-20T12:00:00.000Z",
-    githubCreatedAt: "2024-01-01T00:00:00.000Z",
-    defaultBranch: "main",
-    isArchived: false,
-    isFork: false,
-    status: "listed",
-    listedAt: "2025-01-01T00:00:00.000Z",
-    lastSyncedAt: "2026-12-20T12:00:00.000Z",
-    trendingScore: "1.0",
-    beginnerIssueCount: index % 2 === 0 ? 3 : 0,
-    ...overrides,
-  };
-}
 
 function clean(html: string): string {
   return html.replace(/<!-- -->/g, "");
@@ -99,6 +69,15 @@ describe("SiteHeader", () => {
     expect(html).not.toContain('href="/leaderboard"');
     expect(html).not.toContain('href="/points"');
     expect(html).not.toContain('style="');
+  });
+
+  it("does not highlight any nav item on the home page", () => {
+    mocks.pathname = "/";
+    const html = clean(renderToStaticMarkup(createElement(SiteHeader)));
+    mocks.pathname = "/projects";
+    expect(html).toContain('class="site-nav-slider is-hidden"');
+    expect(html).not.toContain("site-nav-link is-active");
+    expect(html).not.toContain('aria-current="page"');
   });
 
   it("shows the avatar inbox trigger for a signed-in viewer", () => {
@@ -214,37 +193,42 @@ describe("PaperFooter", () => {
 });
 
 describe("NetFieldStage", () => {
-  it("renders a canvas stage with real repository card links and no inline styles", () => {
-    const repos = Array.from({ length: 8 }, (_, index) => repo(index + 1));
+  it("renders a clean canvas stage with only hero children and no repo cards", () => {
     const html = clean(
       renderToStaticMarkup(
-        createElement(NetFieldStage, { repos }, createElement("p", null, "Hero copy")),
+        createElement(NetFieldStage, null, createElement("p", null, "Hero copy")),
       ),
     );
     expect(html).toContain('class="home-net"');
     expect(html).toContain('class="home-net-canvas"');
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('aria-label="Featured repositories"');
-    expect(html).toContain("acme/project-1");
-    expect(html).toContain("acme/project-6");
-    expect(html).not.toContain("acme/project-7");
-    expect(html).toContain('href="/repos/acme/project-1"');
-    expect(html).toContain("Curated summary 1");
-    expect(html).toContain("good first issues");
     expect(html).toContain("Hero copy");
-    expect(html.match(/home-net-card-slot-\d/g)).toHaveLength(6);
+    expect(html).not.toContain("home-net-cards");
+    expect(html).not.toContain("home-net-card");
+    expect(html).not.toContain("Featured repositories");
+    expect(html).not.toContain('href="/repos/');
     expect(html).not.toContain('style="');
   });
 });
 
 describe("PaperBackground", () => {
-  it("renders a decorative background canvas without inline styles or scripts", () => {
-    const html = clean(renderToStaticMarkup(createElement(PaperBackground)));
-    expect(html).toContain('id="paper-bg-canvas"');
-    expect(html).toContain('class="paper-bg-canvas"');
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).not.toContain('style="');
-    expect(html).not.toContain("<script");
+  it("renders the day sky, seven clouds and night veil on every route", () => {
+    for (const path of ["/", "/projects", "/leaderboard", "/my-repo"]) {
+      mocks.pathname = path;
+      const html = clean(renderToStaticMarkup(createElement(PaperBackground)));
+      expect(html, path).toContain('id="paper-bg-canvas"');
+      expect(html, path).toContain('class="paper-bg-canvas"');
+      expect(html, path).toContain('aria-hidden="true"');
+      expect(html, path).toContain('class="home-sky"');
+      expect(html, path).toContain('class="home-sky-gradient"');
+      expect(html, path).toContain('class="home-sky-clouds"');
+      expect(html.match(/class="home-sky-cloud home-sky-cloud-\d"/g), path).toHaveLength(7);
+      expect(html.match(/class="home-sky-cloud-shape"/g), path).toHaveLength(7);
+      expect(html, path).toContain('class="home-sky-veil"');
+      expect(html, path).not.toContain('style="');
+      expect(html, path).not.toContain("<script");
+    }
+    mocks.pathname = "/projects";
   });
 });
 

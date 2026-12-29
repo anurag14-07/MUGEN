@@ -102,7 +102,7 @@ beforeEach(() => {
 });
 
 describe("MyRepoPage", () => {
-  it("shows the unboxed benefits first, then the four unnumbered steps and a sticky enchant login panel", async () => {
+  it("shows the unboxed benefits first, then the four unnumbered steps and a sticky glow login panel", async () => {
     mocks.getClaimActor.mockResolvedValue({ kind: "unauthenticated" });
     const html = await renderPage();
 
@@ -130,10 +130,9 @@ describe("MyRepoPage", () => {
     expect(html).not.toContain("my-repo-card");
     expect(html.match(/<li\b/g)?.length).toBe(9); // 5 benefits + 4 steps
 
-    // Right panel is sticky, carries the enchant shade and only offers GitHub login.
-    expect(html).toContain("my-repo-panel");
-    expect(html).toContain("my-repo-login-panel");
-    expect(html).toContain("enchant-panel");
+    // Right panel is sticky, sits on the page canvas with the glow treatment and only offers GitHub login.
+    expect(html).toContain('class="my-repo-form-panel my-repo-login-panel my-repo-panel"');
+    expect(html).not.toContain("enchant-panel");
     expect(html).toContain("SUBMIT A PROJECT");
     expect(html).toContain("Log in with GitHub");
     expect(html).toContain('name="callbackUrl"');

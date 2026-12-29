@@ -109,6 +109,9 @@ export const PAPER_BG_STARFIELD = {
   twinkleMaxSpeed: 1.35,
   pointerRadius: 130,
   pointerBoost: 0.28,
+  constellationPointerRadius: 170,
+  constellationPointerMotion: 4,
+  constellationPointerBoost: 0.75,
   constellationAlpha: 0.24,
   constellationPulse: 0.45,
   constellationLineWidth: 0.85,
@@ -574,18 +577,70 @@ export function starOpacity(
   return clamp(alpha, 0, 1);
 }
 
+export interface ConstellationStarMotion {
+  /** Current animated position in CSS pixels. */
+  readonly x: number;
+  readonly y: number;
+  /** 0..1 smooth proximity to the pointer. */
+  readonly influence: number;
+}
+
+/** Smoothstep pointer proximity in 0..1 within the constellation radius. */
+export function pointerInfluence(
+  pointer: PaperPoint | null | undefined,
+  x: number,
+  y: number,
+  radius: number = PAPER_BG_STARFIELD.constellationPointerRadius,
+): number {
+  if (pointer === null || pointer === undefined) return 0;
+  if (!Number.isFinite(radius) || radius <= 0) return 0;
+  const distance = Math.hypot(pointer.x - x, pointer.y - y);
+  if (distance >= radius) return 0;
+  const t = 1 - distance / radius;
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Gentle constellation wobble around a star's rest position when the pointer
+ * approaches. Far from the cursor the star stays put at its original anchor.
+ */
+export function constellationStarMotion(
+  star: BackgroundStar,
+  time: number,
+  pointer: PaperPoint | null | undefined,
+  phase: number = 0,
+): ConstellationStarMotion {
+  const influence = pointerInfluence(pointer, star.ox, star.oy);
+  if (influence <= 0) return { x: star.ox, y: star.oy, influence: 0 };
+  const motion = PAPER_BG_STARFIELD.constellationPointerMotion * influence;
+  const driftX = Math.sin(time * 1.9 + phase) * 0.62 + Math.cos(time * 1.15 + phase * 0.6) * 0.38;
+  const driftY =
+    Math.cos(time * 1.65 + phase * 1.3) * 0.62 + Math.sin(time * 1.25 + phase * 0.8) * 0.38;
+  return {
+    x: star.ox + driftX * motion,
+    y: star.oy + driftY * motion,
+    influence,
+  };
+}
+
 /** Breathing halo scale for bright constellation stars. */
 export function starHaloScale(star: BackgroundStar, time: number): number {
   const wave = 0.5 + 0.5 * Math.sin(time * 0.9 + star.phase * 1.4);
   return PAPER_BG_STARFIELD.haloScale * (1 + (wave - 0.5) * PAPER_BG_STARFIELD.haloPulse);
 }
 
-/** Pulsing alpha for constellation lines, kept within a subtle range. */
-export function constellationPulse(time: number, phase: number): number {
-  const wave = 0.5 + 0.5 * Math.sin(time * 0.85 + phase);
+/**
+ * Pulsing alpha for constellation lines, kept within a subtle range. Pointer
+ * influence speeds up the pulse and brightens the figure as a constellation
+ * reacts to the cursor.
+ */
+export function constellationPulse(time: number, phase: number, influence: number = 0): number {
+  const proximity = clamp(influence, 0, 1);
+  const wave = 0.5 + 0.5 * Math.sin(time * (0.85 + proximity * 1.15) + phase);
   const alpha =
     PAPER_BG_STARFIELD.constellationAlpha *
-    (1 - PAPER_BG_STARFIELD.constellationPulse + PAPER_BG_STARFIELD.constellationPulse * wave);
+    (1 - PAPER_BG_STARFIELD.constellationPulse + PAPER_BG_STARFIELD.constellationPulse * wave) *
+    (1 + proximity * PAPER_BG_STARFIELD.constellationPointerBoost);
   return clamp(alpha, 0, 1);
 }
 

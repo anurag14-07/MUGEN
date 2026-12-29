@@ -322,7 +322,7 @@ export default async function MyRepoPage({
             </section>
           ) : (
             <section
-              className="my-repo-form-panel my-repo-login-panel enchant-panel my-repo-panel"
+              className="my-repo-form-panel my-repo-login-panel my-repo-panel"
               aria-labelledby="my-repo-login-heading"
             >
               <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>

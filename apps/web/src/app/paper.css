@@ -284,6 +284,372 @@ body.paper-body {
   pointer-events: none;
 }
 
+/* --------------------------------------------------------------------------
+ * Day sky: blue gradient + clouds on every route in light mode, sliding
+ * clouds around the theme switch over the fixed dark star field.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  --home-sky-light: 0;
+}
+
+:root[data-theme="light"] {
+  --home-sky-light: 1;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --home-sky-light: 1;
+  }
+}
+
+.home-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.home-sky-gradient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 78% 8%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(180deg, #78b8f5 0%, #9fceff 34%, #c6e2ff 68%, #e6f3ff 100%);
+  opacity: var(--home-sky-light);
+}
+
+.home-sky-clouds {
+  position: absolute;
+  inset: 0;
+  opacity: var(--home-sky-light);
+}
+
+.home-sky-cloud {
+  position: absolute;
+  display: block;
+  width: var(--cloud-width, 240px);
+  height: calc(var(--cloud-width, 240px) * 0.42);
+  opacity: var(--cloud-alpha, 0.85);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.home-sky-cloud-shape {
+  position: absolute;
+  inset: 34% 0 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 52%, #dcecff 100%);
+  box-shadow:
+    inset 0 -10px 16px rgba(125, 179, 255, 0.22),
+    0 18px 34px -22px rgba(37, 99, 235, 0.35);
+  animation:
+    home-sky-cloud-enter 900ms cubic-bezier(0.2, 1.18, 0.32, 1) var(--cloud-enter-delay, 0ms) both,
+    home-cloud-float var(--cloud-float, 18s) ease-in-out var(--cloud-float-delay, 0s) infinite
+    alternate;
+  will-change: transform;
+}
+
+.home-sky-cloud-shape::before,
+.home-sky-cloud-shape::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.home-sky-cloud-shape::before {
+  left: 12%;
+  bottom: 28%;
+  width: 40%;
+  height: 165%;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f9ff 58%, #dcecff 100%);
+  box-shadow: 0 14px 24px -18px rgba(37, 99, 235, 0.25);
+}
+
+.home-sky-cloud-shape::after {
+  right: 16%;
+  bottom: 34%;
+  width: 29%;
+  height: 125%;
+  background: linear-gradient(180deg, #ffffff 0%, #eef7ff 62%, #dcecff 100%);
+}
+
+.home-sky-cloud-1 {
+  top: 9%;
+  left: 4%;
+  --cloud-width: 250px;
+  --cloud-exit-x: -125vw;
+  --cloud-enter-delay: 0ms;
+  --cloud-alpha: 0.92;
+  --cloud-delay: 0ms;
+  --cloud-float: 17s;
+  --cloud-float-delay: -3s;
+}
+
+.home-sky-cloud-2 {
+  top: 16%;
+  right: 4%;
+  --cloud-width: 310px;
+  --cloud-exit-x: 125vw;
+  --cloud-enter-delay: 90ms;
+  --cloud-alpha: 0.88;
+  --cloud-delay: 40ms;
+  --cloud-float: 21s;
+  --cloud-float-delay: -7s;
+}
+
+.home-sky-cloud-3 {
+  top: 35%;
+  left: 14%;
+  --cloud-width: 150px;
+  --cloud-exit-x: -120vw;
+  --cloud-enter-delay: 180ms;
+  --cloud-alpha: 0.62;
+  --cloud-delay: 80ms;
+  --cloud-float: 15s;
+  --cloud-float-delay: -2s;
+}
+
+.home-sky-cloud-4 {
+  top: 64%;
+  left: 6%;
+  --cloud-width: 230px;
+  --cloud-exit-x: -125vw;
+  --cloud-enter-delay: 60ms;
+  --cloud-alpha: 0.86;
+  --cloud-delay: 20ms;
+  --cloud-float: 19s;
+  --cloud-float-delay: -5s;
+}
+
+.home-sky-cloud-5 {
+  top: 70%;
+  right: 7%;
+  --cloud-width: 260px;
+  --cloud-exit-x: 125vw;
+  --cloud-enter-delay: 140ms;
+  --cloud-alpha: 0.84;
+  --cloud-delay: 60ms;
+  --cloud-float: 22s;
+  --cloud-float-delay: -9s;
+}
+
+.home-sky-cloud-6 {
+  top: 43%;
+  right: 12%;
+  --cloud-width: 155px;
+  --cloud-exit-x: 120vw;
+  --cloud-enter-delay: 240ms;
+  --cloud-alpha: 0.6;
+  --cloud-delay: 90ms;
+  --cloud-float: 16s;
+  --cloud-float-delay: -4s;
+}
+
+.home-sky-cloud-7 {
+  top: 4%;
+  left: 43%;
+  --cloud-width: 135px;
+  --cloud-exit-x: -120vw;
+  --cloud-enter-delay: 300ms;
+  --cloud-alpha: 0.52;
+  --cloud-delay: 50ms;
+  --cloud-float: 14s;
+  --cloud-float-delay: -6s;
+}
+
+.home-sky-veil {
+  position: absolute;
+  inset: 0;
+  background: #0b0b0f;
+  opacity: 0;
+}
+
+@keyframes home-sky-cloud-enter {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+    scale: 0.94;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes home-cloud-float {
+  from {
+    transform: translate3d(-12px, 0, 0);
+  }
+
+  to {
+    transform: translate3d(14px, -3px, 0);
+  }
+}
+
+@keyframes home-sky-clouds-out {
+  to {
+    transform: translate3d(var(--cloud-exit-x, 125vw), 0, 0);
+  }
+}
+
+@keyframes home-sky-clouds-in {
+  from {
+    transform: translate3d(var(--cloud-exit-x, 125vw), 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes home-sky-veil-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes home-sky-veil-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes home-sky-lighten {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes home-net-stars-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+:root[data-sky-phase="clouds-out"] .home-sky-cloud {
+  animation: home-sky-clouds-out 520ms cubic-bezier(0.4, 0, 0.2, 1) var(--cloud-delay, 0ms) both;
+}
+
+:root[data-sky-phase="dim"] .home-sky-cloud {
+  opacity: 0;
+  transform: translate3d(var(--cloud-exit-x, 125vw), 0, 0);
+}
+
+:root[data-sky-phase="dim"] .home-sky-veil {
+  animation: home-sky-veil-in 480ms ease-in both;
+}
+
+:root[data-sky-phase="stars-in"] .home-sky-veil {
+  animation: home-sky-veil-out 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-sky-phase="clouds-in"] .home-sky-clouds,
+:root[data-sky-phase="lighten"] .home-sky-clouds {
+  opacity: 1;
+}
+
+:root[data-sky-phase="clouds-in"] .home-sky-cloud {
+  animation: home-sky-clouds-in 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--cloud-delay, 0ms) both;
+}
+
+:root[data-sky-phase="clouds-in"] .home-sky-cloud,
+:root[data-sky-phase="lighten"] .home-sky-cloud {
+  transform: translate3d(0, 0, 0);
+}
+
+:root[data-sky-phase="lighten"] .home-sky-gradient {
+  animation: home-sky-lighten 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 640px) {
+  .home-sky-cloud-1 {
+    top: 7%;
+    left: -12%;
+    --cloud-width: 190px;
+    --cloud-alpha: 0.8;
+  }
+
+  .home-sky-cloud-2 {
+    top: 15%;
+    right: -16%;
+    --cloud-width: 210px;
+    --cloud-alpha: 0.78;
+  }
+
+  .home-sky-cloud-3 {
+    display: none;
+  }
+
+  .home-sky-cloud-4 {
+    top: 68%;
+    left: -14%;
+    --cloud-width: 180px;
+    --cloud-alpha: 0.72;
+  }
+
+  .home-sky-cloud-5 {
+    top: 76%;
+    right: -12%;
+    --cloud-width: 200px;
+    --cloud-alpha: 0.72;
+  }
+
+  .home-sky-cloud-6 {
+    display: none;
+  }
+
+  .home-sky-cloud-7 {
+    top: 4%;
+    left: 34%;
+    --cloud-width: 110px;
+    --cloud-alpha: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sky-cloud-shape,
+  :root[data-sky-phase] .home-sky-cloud,
+  :root[data-sky-phase] .home-sky-veil,
+  :root[data-sky-phase] .home-sky-gradient,
+  :root[data-sky-phase] .home-net-canvas {
+    animation: none !important;
+  }
+
+  .home-sky-cloud {
+    opacity: var(--cloud-alpha, 0.85) !important;
+    transform: none !important;
+  }
+
+  .home-sky-gradient,
+  .home-sky-clouds {
+    opacity: var(--home-sky-light) !important;
+  }
+
+  .home-sky-veil {
+    opacity: 0 !important;
+  }
+}
+
 .paper-body .site-main {
   /* Sticky pill header is offset 16px from the top; keep page content below it. */
   position: relative;
@@ -1007,6 +1373,9 @@ body.paper-body {
   display: block;
   width: 100%;
   height: 100%;
+  /* The hero canvas sits above the fixed sky layer, so hide its stars in the
+   * light theme and let the lighten phase fade them out as the sky fades in. */
+  opacity: calc(1 - var(--home-sky-light));
   pointer-events: none;
   /*
    * Fade only the hero net into the page edges. An overlay vignette painted
@@ -1015,6 +1384,10 @@ body.paper-body {
    */
   -webkit-mask-image: radial-gradient(ellipse at center, #000 38%, transparent 100%);
   mask-image: radial-gradient(ellipse at center, #000 38%, transparent 100%);
+}
+
+:root[data-sky-phase="lighten"] .home-net-canvas {
+  animation: home-net-stars-out 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .home-hero-inner {
@@ -1125,7 +1498,7 @@ body.paper-body {
   inset: 0;
   background: var(--metallic-shine);
   transform: translateX(-140%);
-  animation: metallic-blue-shine 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: metallic-blue-shine 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   z-index: 1;
   pointer-events: none;
 }
@@ -1224,128 +1597,6 @@ body.paper-body {
   justify-content: center;
   gap: 10px;
   margin-top: 8px;
-}
-
-/* Real repository cards riding the same displacement field as the net */
-.home-net-cards {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  pointer-events: none;
-}
-
-.home-net-card-slot {
-  position: absolute;
-  width: clamp(176px, 17vw, 224px);
-  pointer-events: auto;
-  transform: translate(-50%, -50%) translate(var(--card-dx, 0px), var(--card-dy, 0px))
-    rotate(var(--card-rot, 0deg));
-  will-change: transform;
-}
-
-.home-net-card-slot-1 {
-  left: 10%;
-  top: 24%;
-}
-
-.home-net-card-slot-2 {
-  left: 88%;
-  top: 20%;
-}
-
-.home-net-card-slot-3 {
-  left: 12%;
-  top: 78%;
-}
-
-.home-net-card-slot-4 {
-  left: 86%;
-  top: 80%;
-}
-
-.home-net-card-slot-5 {
-  left: 52%;
-  top: 13%;
-}
-
-.home-net-card-slot-6 {
-  left: 50%;
-  top: 88%;
-}
-
-.home-net-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 13px;
-  border: 1px solid var(--paper-line);
-  border-radius: 14px;
-  background: var(--paper-glass);
-  box-shadow: 0 12px 28px rgba(24, 24, 27, 0.08);
-  color: var(--paper-ink);
-  text-decoration: none;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.home-net-card:hover {
-  border-color: var(--paper-ink);
-  box-shadow: 0 16px 34px rgba(24, 24, 27, 0.14);
-}
-
-.home-net-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.home-net-card-name {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-net-card-stars {
-  flex: none;
-  color: var(--paper-muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.home-net-card-summary {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--paper-muted);
-  font-size: 11.5px;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.home-net-card-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow: hidden;
-  color: var(--paper-muted);
-  font-size: 9.5px;
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-net-card-meta .paper-lang-dot {
-  flex: none;
 }
 
 /* EXP chip: dark game-style pill in the top-right of the home hero */
@@ -2396,19 +2647,6 @@ body.paper-body {
  * Responsive
  * ------------------------------------------------------------------------ */
 
-@media (max-width: 1100px) {
-  .home-net-card-slot-3,
-  .home-net-card-slot-4,
-  .home-net-card-slot-5,
-  .home-net-card-slot-6 {
-    display: none;
-  }
-
-  .home-net-card-slot {
-    width: clamp(150px, 20vw, 190px);
-  }
-}
-
 @media (max-width: 1024px) {
   .paper-footer-inner {
     grid-template-columns: 1.4fr 1fr 1fr;
@@ -2416,16 +2654,6 @@ body.paper-body {
 }
 
 @media (max-width: 900px) {
-  .home-net-card-slot-1 {
-    left: 8%;
-    top: 20%;
-  }
-
-  .home-net-card-slot-2 {
-    left: 90%;
-    top: 18%;
-  }
-
   .paper-repo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2528,10 +2756,6 @@ body.paper-body {
     font-size: 0.95rem;
   }
 
-  .home-net-cards {
-    display: none;
-  }
-
   .exp-chip {
     top: 12px;
     right: 12px;
@@ -2628,11 +2852,6 @@ body.paper-body {
 
   .paper-repo-card:hover {
     transform: none;
-  }
-
-  .home-net-card-slot {
-    transform: translate(-50%, -50%);
-    will-change: auto;
   }
 
   .explore-metallic-btn,
@@ -5357,7 +5576,7 @@ body.paper-body {
   }
 }
 /* --------------------------------------------------------------------------
- * Public night mode: header toggle, radial reveal + fallback veil
+ * Public night mode: header toggle
  * ------------------------------------------------------------------------ */
 
 .theme-toggle {
@@ -5454,14 +5673,6 @@ body.paper-body {
 ::view-transition-new(root) {
   z-index: 2;
   will-change: clip-path;
-}
-
-.theme-fallback-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -5848,9 +6059,10 @@ body.paper-body {
   border-radius: 24px;
 }
 
-/* Signed-in submission form: no box, just the content on the page canvas
- * with a soft metallic glow painted behind it. */
-.paper-body .site-main .my-repo-share-panel {
+/* Signed-in submission form and signed-out login: no box, just the content
+ * on the page canvas with a soft metallic glow painted behind it. */
+.paper-body .site-main .my-repo-share-panel,
+.paper-body .site-main .my-repo-login-panel {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -5860,7 +6072,8 @@ body.paper-body {
   scroll-margin-top: 96px;
 }
 
-.paper-body .site-main .my-repo-share-panel::before {
+.paper-body .site-main .my-repo-share-panel::before,
+.paper-body .site-main .my-repo-login-panel::before {
   content: "";
   position: absolute;
   inset: -7% -11% -5%;
@@ -6254,6 +6467,12 @@ body.paper-body {
     border-radius: 22px;
   }
 
+  .paper-body .site-main .my-repo-share-panel,
+  .paper-body .site-main .my-repo-login-panel {
+    padding: 0;
+    border-radius: 0;
+  }
+
   .paper-body .shell.admin-gate.enchant-panel {
     padding: 28px 20px 30px;
     border-radius: 22px;
@@ -6290,6 +6509,7 @@ body.paper-body {
   .enchant-panel,
   .enchant-panel::after,
   .paper-body .site-main .my-repo-share-panel::before,
+  .paper-body .site-main .my-repo-login-panel::before,
   .paper-body .site-main .admin-console::before,
   .paper-body .site-main .admin-console::after {
     animation: none;
@@ -6354,7 +6574,7 @@ body.paper-body {
   inset: 0;
   background: var(--metallic-shine);
   transform: translateX(-140%);
-  animation: metallic-blue-shine 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: metallic-blue-shine 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   z-index: -1;
   pointer-events: none;
 }

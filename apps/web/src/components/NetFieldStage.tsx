@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { RepoCardData } from "@/lib/data";
-import { formatNumber, languageColorClass } from "@/lib/format";
 import {
   canvasPixelRatio,
   createNetField,
@@ -11,22 +8,18 @@ import {
   NET_CONSTELLATION_MIN_RADIUS,
   type NetField,
   type NetPointer,
-  netCardOffsets,
   netConstellationEdges,
   netFieldPalette,
   pointerFromClient,
   stepNetField,
 } from "@/lib/net-field";
-import { repoDetailHref } from "@/lib/repo-explorer";
-import { readDocumentTheme, subscribeTheme } from "@/lib/theme";
+import { readDocumentTheme, subscribeTheme, type Theme } from "@/lib/theme";
 
 export interface NetFieldStageProps {
-  readonly repos: readonly RepoCardData[];
   readonly children?: ReactNode;
 }
 
 const POINTER_HIGHLIGHT = 190;
-const MAX_CARDS = 6;
 const MIN_NODES = 24;
 const MAX_NODES = 64;
 const AREA_PER_NODE = 24_000;
@@ -39,18 +32,20 @@ function nodeCount(width: number, height: number): number {
 /**
  * Cursor-reactive constellation stage for the home hero. A lightweight canvas
  * draws bright anchor stars with sparse constellation lines and quieter field
- * stars that swirl around the pointer; real repository cards (server-rendered
- * links) ride the same displacement field via CSSOM custom properties. With
- * `prefers-reduced-motion` the sky renders once, statically, and no pointer or
- * animation listeners are attached.
+ * stars that swirl around the pointer. With `prefers-reduced-motion` the sky
+ * renders once, statically, and no pointer or animation listeners are attached.
  */
-export function NetFieldStage({ repos, children }: NetFieldStageProps) {
+export function NetFieldStage({ children }: NetFieldStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   const pointerRef = useRef<NetPointer | null>(null);
   const [reduced, setReduced] = useState(false);
-  const cards = repos.slice(0, MAX_CARDS);
+  const [theme, setTheme] = useState<Theme>("light");
+
+  useEffect(() => {
+    setTheme(readDocumentTheme());
+    return subscribeTheme((next) => setTheme(next));
+  }, []);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -62,11 +57,18 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
   }, []);
 
   useEffect(() => {
+    // The home page shows a blue sky with clouds in light mode; only draw the
+    // constellation stage for dark mode. Clearing the canvas on light keeps no
+    // stale star frame above the sky layer once the theme commits.
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     if (stage === null || canvas === null) return;
     const context = canvas.getContext("2d");
     if (context === null) return;
+    if (theme !== "dark") {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     const stageElement: HTMLDivElement = stage;
     const canvasElement: HTMLCanvasElement = canvas;
     const ctx: CanvasRenderingContext2D = context;
@@ -77,29 +79,7 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
     let field: NetField | null = null;
     let frame = 0;
     let last = 0;
-    let cardCount = cards.length;
-    let palette = netFieldPalette(readDocumentTheme());
-
-    function applyCardOffsets(current: NetField): void {
-      const offsets = netCardOffsets(current, cardCount);
-      for (let index = 0; index < offsets.length; index += 1) {
-        const element = cardRefs.current[index];
-        const offset = offsets[index];
-        if (element === null || element === undefined || offset === undefined) continue;
-        element.style.setProperty("--card-dx", `${offset.dx.toFixed(2)}px`);
-        element.style.setProperty("--card-dy", `${offset.dy.toFixed(2)}px`);
-        element.style.setProperty("--card-rot", `${offset.rotate.toFixed(2)}deg`);
-      }
-    }
-
-    function resetCardOffsets(): void {
-      for (const element of cardRefs.current) {
-        if (element === null || element === undefined) continue;
-        element.style.removeProperty("--card-dx");
-        element.style.removeProperty("--card-dy");
-        element.style.removeProperty("--card-rot");
-      }
-    }
+    let palette = netFieldPalette(theme);
 
     function draw(current: NetField): void {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -189,10 +169,8 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
         seed: NET_SEED,
       });
       draw(field);
-      applyCardOffsets(field);
     }
 
-    cardCount = cards.length;
     resize();
 
     const observer =
@@ -200,8 +178,8 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
     observer?.observe(stageElement);
     window.addEventListener("resize", resize);
 
-    const unsubscribeTheme = subscribeTheme((theme) => {
-      palette = netFieldPalette(theme);
+    const unsubscribeTheme = subscribeTheme((nextTheme) => {
+      palette = netFieldPalette(nextTheme);
       if (field !== null) draw(field);
     });
 
@@ -209,7 +187,6 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || queryMatchesReduced) {
-      resetCardOffsets();
       if (field !== null) draw(field);
       return () => {
         unsubscribeTheme();
@@ -244,7 +221,6 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       last = now;
       field = stepNetField(field, { pointer: pointerRef.current, dtMs: dt });
       draw(field);
-      applyCardOffsets(field);
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
@@ -257,50 +233,14 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       window.removeEventListener("blur", clearPointer);
       window.removeEventListener("resize", resize);
       observer?.disconnect();
-      resetCardOffsets();
     };
-  }, [cards.length, reduced]);
+  }, [reduced, theme]);
 
   return (
     <div className="home-net" ref={stageRef}>
       <div aria-hidden="true">
         <canvas className="home-net-canvas" ref={canvasRef} />
       </div>
-      <ul className="home-net-cards" aria-label="Featured repositories">
-        {cards.map((repo, index) => (
-          <li
-            key={repo.id}
-            className={`home-net-card-slot home-net-card-slot-${index + 1}`}
-            ref={(element) => {
-              cardRefs.current[index] = element;
-            }}
-          >
-            <Link className="home-net-card" href={repoDetailHref(repo.fullName)}>
-              <span className="home-net-card-head">
-                <span className="home-net-card-name mono">
-                  {repo.owner}/{repo.name}
-                </span>
-                <span className="home-net-card-stars mono">
-                  <span aria-hidden="true">★</span> {formatNumber(repo.stars)}
-                </span>
-              </span>
-              <span className="home-net-card-summary">
-                {repo.summary ?? repo.description ?? "Hand-reviewed open-source repository."}
-              </span>
-              <span className="home-net-card-meta mono">
-                <span
-                  className={`paper-lang-dot ${languageColorClass(repo.primaryLanguage)}`}
-                  aria-hidden="true"
-                />
-                {repo.primaryLanguage ?? "Other"}
-                {repo.beginnerIssueCount > 0 ? (
-                  <> · {formatNumber(repo.beginnerIssueCount)} good first issues</>
-                ) : null}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
       {children}
     </div>
   );

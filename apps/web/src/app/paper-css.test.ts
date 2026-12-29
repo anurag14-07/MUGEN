@@ -90,3 +90,140 @@ describe("admin console metallic glow", () => {
     expect(reduced).toContain("animation: none;");
   });
 });
+
+describe("day-sky clouds and theme transition", () => {
+  it("layers a fixed light-sky gradient, clouds and dark veil behind page chrome on every route", () => {
+    const sky = rulesFor(".home-sky");
+    expect(sky).toContain("position: fixed;");
+    expect(sky).toContain("inset: 0;");
+    expect(sky).toContain("z-index: 0;");
+    expect(sky).toContain("overflow: hidden;");
+    expect(sky).toContain("pointer-events: none;");
+
+    expect(rulesFor(".home-sky-gradient")).toContain("linear-gradient(180deg, #78b8f5 0%");
+    expect(rulesFor(".home-sky-gradient")).toContain("opacity: var(--home-sky-light);");
+    expect(rulesFor(".home-sky-clouds")).toContain("opacity: var(--home-sky-light);");
+    expect(rulesFor(".home-sky-veil")).toContain("background: #0b0b0f;");
+    expect(css).toContain(':root[data-theme="light"] {\n  --home-sky-light: 1;');
+    expect(css).toMatch(
+      /@media \(prefers-color-scheme: light\)\s*\{\s*:root:not\(\[data-theme="dark"\]\)\s*\{\s*--home-sky-light: 1;/,
+    );
+    expect(css.match(/^\.home-sky-cloud-\d \{/gm)).toHaveLength(7);
+  });
+
+  it("slides clouds out, dims, and fades the veil out to reveal stars when dark commits", () => {
+    expect(rulesFor(':root[data-sky-phase="clouds-out"] .home-sky-cloud')).toContain(
+      "home-sky-clouds-out 520ms",
+    );
+    expect(rulesFor(':root[data-sky-phase="dim"] .home-sky-veil')).toContain(
+      "home-sky-veil-in 480ms",
+    );
+    expect(rulesFor(':root[data-sky-phase="dim"] .home-sky-cloud')).toContain(
+      "translate3d(var(--cloud-exit-x, 125vw), 0, 0);",
+    );
+    expect(rulesFor(':root[data-sky-phase="stars-in"] .home-sky-veil')).toContain(
+      "home-sky-veil-out 600ms",
+    );
+    expect(css).toContain("@keyframes home-sky-clouds-out {");
+    expect(css).toContain("@keyframes home-sky-veil-in {");
+    expect(css).toContain("@keyframes home-sky-veil-out {");
+  });
+
+  it("slides clouds in first and then fades the blue sky over the stars when light commits", () => {
+    const phaseGroup = rulesFor(
+      ':root[data-sky-phase="clouds-in"] .home-sky-clouds,\n:root[data-sky-phase="lighten"] .home-sky-clouds',
+    );
+    expect(phaseGroup).toContain("opacity: 1;");
+    expect(rulesFor(':root[data-sky-phase="clouds-in"] .home-sky-cloud')).toContain(
+      "home-sky-clouds-in 520ms",
+    );
+    expect(rulesFor(':root[data-sky-phase="lighten"] .home-sky-gradient')).toContain(
+      "home-sky-lighten 600ms",
+    );
+    expect(rulesFor(".home-net-canvas")).toContain("opacity: calc(1 - var(--home-sky-light));");
+    expect(rulesFor(':root[data-sky-phase="lighten"] .home-net-canvas')).toContain(
+      "home-net-stars-out 600ms",
+    );
+    expect(css).toContain("@keyframes home-sky-clouds-in {");
+    expect(css).toContain("@keyframes home-sky-lighten {");
+    expect(css).toContain("@keyframes home-net-stars-out {");
+  });
+
+  it("staggers a cloud entrance animation like the hero letter reveal while floating", () => {
+    const shape = rulesFor(".home-sky-cloud-shape");
+    expect(shape).toContain("home-sky-cloud-enter 900ms cubic-bezier(0.2, 1.18, 0.32, 1)");
+    expect(shape).toContain("var(--cloud-enter-delay, 0ms)");
+    expect(shape).toContain("home-cloud-float var(--cloud-float, 18s)");
+    expect(css).toContain("@keyframes home-sky-cloud-enter {");
+    const keyframes = css.slice(
+      css.indexOf("@keyframes home-sky-cloud-enter {"),
+      css.indexOf("@keyframes home-cloud-float {"),
+    );
+    expect(keyframes).toContain("opacity: 0;");
+    expect(keyframes).toContain("translate: 0 26px;");
+    expect(keyframes).toContain("scale: 0.94;");
+    expect(keyframes).toContain("opacity: 1;");
+    expect(keyframes).toContain("translate: 0 0;");
+    expect(keyframes).toContain("scale: 1;");
+
+    const delays = Array.from({ length: 7 }, (_, index) =>
+      rulesFor(`.home-sky-cloud-${index + 1}`).match(/--cloud-enter-delay:\s*(\d+)ms/),
+    ).map((match) => Number(match?.[1] ?? Number.NaN));
+    expect(delays.every((delay) => Number.isFinite(delay))).toBe(true);
+    expect(new Set(delays).size).toBeGreaterThanOrEqual(6);
+    expect(Math.min(...delays)).toBe(0);
+    expect(Math.max(...delays)).toBeGreaterThanOrEqual(180);
+  });
+
+  it("disables cloud entrance, float and sky phase motion under reduced motion", () => {
+    const reduced = reducedMotionBlocks();
+    expect(reduced).toContain(".home-sky-cloud-shape");
+    expect(reduced).toContain(":root[data-sky-phase] .home-sky-cloud,");
+    expect(reduced).toContain(":root[data-sky-phase] .home-sky-veil,");
+    expect(reduced).toContain(":root[data-sky-phase] .home-sky-gradient,");
+    expect(reduced).toContain(":root[data-sky-phase] .home-net-canvas");
+    expect(reduced).toContain("animation: none !important;");
+    expect(reduced).toContain("opacity: var(--home-sky-light) !important;");
+  });
+});
+
+describe("my-repo login glow panel and dashboard gate", () => {
+  it("gives the signed-out login panel the same unboxed glow treatment as the submission form", () => {
+    const base = rulesFor(
+      ".paper-body .site-main .my-repo-share-panel,\n.paper-body .site-main .my-repo-login-panel",
+    );
+    expect(base).toContain("padding: 0;");
+    expect(base).toContain("border: 0;");
+    expect(base).toContain("border-radius: 0;");
+    expect(base).toContain("background: transparent;");
+    expect(base).toContain("box-shadow: none;");
+    expect(base).toContain("isolation: isolate;");
+
+    const glow = rulesFor(
+      ".paper-body .site-main .my-repo-share-panel::before,\n.paper-body .site-main .my-repo-login-panel::before",
+    );
+    expect(glow).toContain("z-index: -1;");
+    expect(glow).toContain("var(--form-glow-core)");
+    expect(glow).toContain("var(--form-glow-mid)");
+    expect(glow).toContain("var(--form-glow-edge)");
+    expect(glow).toContain("filter: blur(32px);");
+    expect(glow).toContain("animation: my-repo-form-glow 14s ease-in-out infinite alternate;");
+
+    const mobile = css.slice(css.indexOf("@media (max-width: 640px)"));
+    expect(mobile).toContain(
+      ".paper-body .site-main .my-repo-share-panel,\n  .paper-body .site-main .my-repo-login-panel {\n    padding: 0;\n    border-radius: 0;\n  }",
+    );
+    expect(reducedMotionBlocks()).toContain(".paper-body .site-main .my-repo-login-panel::before");
+  });
+
+  it("slows the metallic button shine to a 12s cycle on Explore and shared primary buttons", () => {
+    expect(rulesFor(".explore-metallic-btn::after")).toContain(
+      "animation: metallic-blue-shine 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;",
+    );
+    expect(
+      rulesFor(
+        ".paper-btn-primary::after,\n.project-filter-shell .btn::after,\n.paper-body .btn-primary::after,\n.paper-body .site-main .admin-console .btn-primary::after",
+      ),
+    ).toContain("animation: metallic-blue-shine 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;");
+  });
+});

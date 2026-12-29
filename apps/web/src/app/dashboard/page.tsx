@@ -151,17 +151,15 @@ function DashboardGate({
   title,
   lede,
   notice,
-  enchant = false,
   children,
 }: Readonly<{
   title: string;
   lede: string;
   notice?: string;
-  enchant?: boolean;
   children: ReactNode;
 }>) {
   return (
-    <div className={enchant ? "shell admin-gate enchant-panel" : "shell admin-gate"}>
+    <div className="shell admin-gate">
       <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
         Dashboard
       </p>
@@ -245,7 +243,6 @@ export default async function DashboardPage({
       <DashboardGate
         title="Dashboard"
         lede="Sign in with GitHub to see the issues you are working on and the EXP you have earned."
-        enchant
       >
         <form action={signInWithGitHub}>
           <input type="hidden" name="callbackUrl" value="/dashboard" />

@@ -1,7 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { homeSkyCues } from "@/lib/home-sky";
 import {
   applyDocumentTheme,
   persistTheme,
@@ -10,14 +11,11 @@ import {
   subscribeTheme,
   type Theme,
 } from "@/lib/theme";
-import { THEME_WAVE_DURATION_MS, themeWaveFrames } from "@/lib/theme-wave";
 
 export interface ThemeToggleProps {
   /** Theme resolved on the server from the cookie; omitted when following the OS. */
   readonly initialTheme?: Theme | undefined;
 }
-
-const FALLBACK_FADE_MS = 420;
 
 function MoonIcon() {
   return (
@@ -56,73 +54,77 @@ function SunIcon() {
 
 /**
  * Header sun/moon switch. Persists the explicit choice in a cookie so the
- * root layout can set `data-theme` during SSR, and reveals the new palette
- * with an organic, multi-harmonic View Transition ripple that expands quickly
- * from the button and decelerates toward the viewport edges. Browsers without
- * View Transitions get a short opacity cross-fade; reduced motion switches
+ * root layout can set `data-theme` during SSR. On every route it runs the
+ * sky sequence (clouds slide out/in around the day-night commit) so the
+ * light day sky and dark stars swap smoothly. Reduced motion switches
  * instantly.
  */
 export function ThemeToggle({ initialTheme = "light" }: ThemeToggleProps) {
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const veilRef = useRef<HTMLSpanElement | null>(null);
+  const pathname = usePathname();
+  const timersRef = useRef<number[]>([]);
+  const pendingThemeRef = useRef<Theme | null>(null);
+  const transitioningRef = useRef(false);
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     setTheme(readDocumentTheme());
     return subscribeTheme((next) => setTheme(next));
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: flush a pending sky switch when the route changes or the header unmounts
+  useEffect(() => {
+    return () => {
+      for (const timer of timersRef.current) window.clearTimeout(timer);
+      timersRef.current = [];
+      transitioningRef.current = false;
+      const pending = pendingThemeRef.current;
+      pendingThemeRef.current = null;
+      if (pending !== null) {
+        applyDocumentTheme(pending);
+        persistTheme(pending);
+        setTheme(pending);
+      }
+      delete document.documentElement.dataset.skyPhase;
+    };
+  }, [pathname]);
+
   function toggleTheme(): void {
     const current = readDocumentTheme();
     const next: Theme = current === "dark" ? "light" : "dark";
-    const commit = (): void => {
-      applyDocumentTheme(next);
-      persistTheme(next);
-      setTheme(next);
+    const commit = (themeToCommit: Theme = next): void => {
+      applyDocumentTheme(themeToCommit);
+      persistTheme(themeToCommit);
+      setTheme(themeToCommit);
     };
 
     if (typeof document === "undefined" || prefersReducedMotion()) {
-      commit();
+      commit(next);
       return;
     }
 
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (typeof document.startViewTransition === "function" && rect !== undefined) {
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const frames = themeWaveFrames({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        x,
-        y,
-      });
-      const transition = document.startViewTransition(commit);
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            frames.map((clipPath) => ({ clipPath })),
-            {
-              duration: THEME_WAVE_DURATION_MS,
-              easing: "linear",
-              pseudoElement: "::view-transition-new(root)",
-            },
-          );
-        })
-        .catch(() => undefined);
-      return;
-    }
-
-    const oldBackground = window.getComputedStyle(document.body).backgroundColor;
-    commit();
-    const veil = veilRef.current;
-    if (veil !== null) {
-      veil.style.background = oldBackground;
-      veil.animate([{ opacity: "1" }, { opacity: "0" }], {
-        duration: FALLBACK_FADE_MS,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      });
+    if (transitioningRef.current) return;
+    transitioningRef.current = true;
+    timersRef.current = [];
+    pendingThemeRef.current = next;
+    const root = document.documentElement;
+    for (const cue of homeSkyCues(next)) {
+      const run = (): void => {
+        if (cue.commitTheme !== undefined) {
+          commit(cue.commitTheme);
+          pendingThemeRef.current = null;
+        }
+        if (cue.phase === null) {
+          delete root.dataset.skyPhase;
+          transitioningRef.current = false;
+        } else {
+          root.dataset.skyPhase = cue.phase;
+        }
+      };
+      if (cue.atMs === 0) {
+        run();
+      } else {
+        timersRef.current.push(window.setTimeout(run, cue.atMs));
+      }
     }
   }
 
@@ -130,29 +132,20 @@ export function ThemeToggle({ initialTheme = "light" }: ThemeToggleProps) {
   const label = isDark ? "Switch to day mode" : "Switch to night mode";
 
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={`theme-toggle${isDark ? " is-dark" : ""}`}
-        onClick={toggleTheme}
-        aria-label={label}
-        aria-pressed={isDark}
-        title={label}
-      >
-        <span className="theme-toggle-icon theme-toggle-icon-moon">
-          <MoonIcon />
-        </span>
-        <span className="theme-toggle-icon theme-toggle-icon-sun">
-          <SunIcon />
-        </span>
-      </button>
-      {mounted
-        ? createPortal(
-            <span ref={veilRef} className="theme-fallback-veil" aria-hidden="true" />,
-            document.body,
-          )
-        : null}
-    </>
+    <button
+      type="button"
+      className={`theme-toggle${isDark ? " is-dark" : ""}`}
+      onClick={toggleTheme}
+      aria-label={label}
+      aria-pressed={isDark}
+      title={label}
+    >
+      <span className="theme-toggle-icon theme-toggle-icon-moon">
+        <MoonIcon />
+      </span>
+      <span className="theme-toggle-icon theme-toggle-icon-sun">
+        <SunIcon />
+      </span>
+    </button>
   );
 }

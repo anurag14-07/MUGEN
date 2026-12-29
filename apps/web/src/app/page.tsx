@@ -18,7 +18,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="home-hero" aria-labelledby="home-hero-title">
-        <NetFieldStage repos={repos}>
+        <NetFieldStage>
           <Suspense fallback={null}>
             <HomeExpChip />
           </Suspense>

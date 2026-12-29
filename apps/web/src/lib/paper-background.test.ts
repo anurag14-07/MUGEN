@@ -4,6 +4,7 @@ import {
   commitTokenAlpha,
   constellationLines,
   constellationPulse,
+  constellationStarMotion,
   createBackgroundDots,
   createCommitTokens,
   createStarfield,
@@ -17,6 +18,7 @@ import {
   PAPER_BG_TOKEN_LABELS,
   paletteTokenRgb,
   paperBackgroundPalette,
+  pointerInfluence,
   shootingStar,
   starHaloScale,
   starOpacity,
@@ -216,6 +218,59 @@ describe("createStarfield", () => {
     expect(high).toBeGreaterThan(low);
     expect(high).toBeLessThanOrEqual(PAPER_BG_STARFIELD.constellationAlpha);
     expect(constellationPulse(0, 0)).toBe(low);
+  });
+
+  it("computes smoothstep pointer influence that stays zero outside the radius", () => {
+    expect(pointerInfluence(null, 100, 100)).toBe(0);
+    expect(pointerInfluence(undefined, 100, 100)).toBe(0);
+    expect(pointerInfluence({ x: 100, y: 100 }, 100, 100)).toBe(1);
+    expect(pointerInfluence({ x: 500, y: 500 }, 100, 100)).toBe(0);
+    expect(pointerInfluence({ x: 100, y: 100 }, 100, 100, 0)).toBe(0);
+    expect(pointerInfluence({ x: 100, y: 100 }, 100, 100, Number.NaN)).toBe(0);
+    const radius = PAPER_BG_STARFIELD.constellationPointerRadius;
+    const far = pointerInfluence({ x: 0, y: 0 }, radius * 0.9, 0);
+    const near = pointerInfluence({ x: 0, y: 0 }, radius * 0.1, 0);
+    expect(far).toBeGreaterThan(0);
+    expect(near).toBeGreaterThan(far);
+    expect(near).toBeLessThanOrEqual(1);
+    const midpoint = pointerInfluence({ x: 0, y: 0 }, radius * 0.5, 0);
+    expect(midpoint).toBeCloseTo(0.5, 6);
+  });
+
+  it("keeps constellation stars at rest until the cursor approaches, then wobbles gently", () => {
+    const field = createStarfield(1280, 900);
+    const star = field.stars[0];
+    if (star === undefined) throw new Error("missing star");
+    const far = constellationStarMotion(star, 1.7, { x: 10_000, y: 10_000 }, star.phase);
+    expect(far).toEqual({ x: star.ox, y: star.oy, influence: 0 });
+    const noPointer = constellationStarMotion(star, 1.7, null, star.phase);
+    expect(noPointer).toEqual({ x: star.ox, y: star.oy, influence: 0 });
+
+    const near = constellationStarMotion(star, 1.7, { x: star.ox, y: star.oy }, star.phase);
+    expect(near.influence).toBe(1);
+    expect(near.x).not.toBe(star.ox);
+    expect(near.y).not.toBe(star.oy);
+    expect(Math.hypot(near.x - star.ox, near.y - star.oy)).toBeLessThanOrEqual(
+      PAPER_BG_STARFIELD.constellationPointerMotion + 1e-9,
+    );
+    expect(constellationStarMotion(star, 1.7, { x: star.ox, y: star.oy }, star.phase)).toEqual(
+      near,
+    );
+  });
+
+  it("brightens and quickens the constellation pulse as the pointer gets closer", () => {
+    const idle = constellationPulse(0, 0, 0);
+    const hovered = constellationPulse(0, 0, 1);
+    expect(hovered).toBeGreaterThan(idle);
+    expect(hovered).toBeLessThanOrEqual(1);
+    expect(constellationPulse(0, 0, -3)).toBe(idle);
+    const at = 1.234;
+    const idleAt = constellationPulse(at, 0, 0);
+    const boostedAt = constellationPulse(at, 0, 1);
+    expect(boostedAt).not.toBeCloseTo(
+      idleAt * (1 + PAPER_BG_STARFIELD.constellationPointerBoost),
+      6,
+    );
   });
 
   it("schedules deterministic shooting stars only inside their window", () => {
