@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getClaimActor } from "@/lib/claim-auth";
 import { isAllowedGitHubPullRequestUrl } from "@/lib/claims";
 import { getDb } from "@/lib/db";
@@ -55,9 +56,15 @@ function PointsGate({
 }: Readonly<{ lede: string; notice?: string; children: ReactNode }>) {
   return (
     <div className="shell admin-gate">
-      <p className="eyebrow">EXP</p>
-      <h1>EXP history</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        EXP
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="EXP history" />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -149,15 +156,18 @@ export default async function PointsPage({
   return (
     <div className="shell points-page">
       <header className="page-heading">
-        <p className="eyebrow">EXP</p>
-        <h1>EXP history</h1>
-        <p className="lede">
-          Every EXP event in your append-only ledger, including negative reversals, so your totals
-          are fully explainable.
+        <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+          EXP
+        </p>
+        <h1 data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="EXP history" />
+        </h1>
+        <p className="lede" data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Every EXP event in your append-only ledger, including negative reversals, so your totals are fully explainable." />
         </p>
       </header>
 
-      <dl className="facts-grid points-totals">
+      <dl className="facts-grid points-totals" data-reveal="rise" suppressHydrationWarning>
         <div>
           <dt>All-time EXP</dt>
           <dd className="mono">{formatPoints(totals.allTimePoints)}</dd>
@@ -186,15 +196,23 @@ export default async function PointsPage({
       ) : null}
 
       <section className="profile-section" aria-labelledby="points-ledger-heading">
-        <h2 id="points-ledger-heading">Ledger entries</h2>
+        <h2 id="points-ledger-heading" data-reveal="rise" suppressHydrationWarning>
+          Ledger entries
+        </h2>
         {history.page.items.length === 0 ? (
-          <p className="empty-state">
+          <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
             No EXP events yet. Merged pull requests that close claimed issues appear here.
           </p>
         ) : (
           <ol className="points-history">
-            {history.page.items.map((entry) => (
-              <li key={entry.eventId} className="point-event" data-reason={entry.reason}>
+            {history.page.items.map((entry, index) => (
+              <li
+                key={entry.eventId}
+                className={`point-event reveal-delay-${index % 8}`}
+                data-reason={entry.reason}
+                data-reveal="rise"
+                suppressHydrationWarning
+              >
                 <div className="point-event-main">
                   <span
                     className={
@@ -219,7 +237,7 @@ export default async function PointsPage({
 
       <Pagination path="/points" params={{}} nextCursor={history.page.nextCursor} />
 
-      <p className="leaderboard-footnote">
+      <p className="leaderboard-footnote" data-reveal="rise" suppressHydrationWarning>
         Want to know how each award is calculated? Read{" "}
         <Link href="/how-points-work">How EXP works</Link> or adjust your{" "}
         <Link href="/settings/profile">profile settings</Link>.

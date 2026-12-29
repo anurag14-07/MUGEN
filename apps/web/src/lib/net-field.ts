@@ -56,6 +56,40 @@ export interface NetCardOffset {
   readonly rotate: number;
 }
 
+export interface NetFieldPalette {
+  readonly edgeRgb: string;
+  readonly edgeAlpha: number;
+  readonly nodeRgb: string;
+  readonly nodeAlpha: number;
+  readonly hoverRgb: string;
+  readonly hoverAlpha: number;
+}
+
+/** Metallic-blue star/constellation colors for the hero network in each theme. */
+export const NET_FIELD_PALETTES: Record<"light" | "dark", NetFieldPalette> = {
+  light: {
+    edgeRgb: "37, 99, 235",
+    edgeAlpha: 0.34,
+    nodeRgb: "30, 58, 138",
+    nodeAlpha: 0.56,
+    hoverRgb: "29, 78, 216",
+    hoverAlpha: 0.5,
+  },
+  dark: {
+    edgeRgb: "96, 165, 250",
+    edgeAlpha: 0.28,
+    nodeRgb: "219, 234, 254",
+    nodeAlpha: 0.56,
+    hoverRgb: "147, 197, 253",
+    hoverAlpha: 0.5,
+  },
+};
+
+/** Pick the hero canvas palette for the active public theme. */
+export function netFieldPalette(theme: "light" | "dark"): NetFieldPalette {
+  return NET_FIELD_PALETTES[theme];
+}
+
 /** Fixed card slots as normalized positions around the hero. */
 export const NET_CARD_SLOTS = [
   { x: 0.1, y: 0.24 },
@@ -84,6 +118,9 @@ const CARD_FORCE_SCALE = 1.25;
 const CARD_MAX_DX = 26;
 const CARD_MAX_DY = 20;
 const CARD_MAX_ROTATE = 3;
+/** Points at least this large act as bright constellation stars. */
+export const NET_CONSTELLATION_MIN_RADIUS = 2.3;
+export const NET_CONSTELLATION_DISTANCE = 210;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -194,6 +231,33 @@ export function netEdges(
     for (let b = a + 1; b < points.length; b += 1) {
       const second = points[b];
       if (second === undefined) continue;
+      const dx = first.x - second.x;
+      const dy = first.y - second.y;
+      if (dx * dx + dy * dy <= limitSq) edges.push([a, b]);
+    }
+  }
+  return edges;
+}
+
+/**
+ * Sparse constellation edges between bright anchor stars only, so the hero
+ * reads as a night sky instead of a dense uniform mesh.
+ */
+export function netConstellationEdges(
+  field: NetField,
+  maxDistance: number = NET_CONSTELLATION_DISTANCE,
+  minRadius: number = NET_CONSTELLATION_MIN_RADIUS,
+): readonly (readonly [number, number])[] {
+  const limit = Math.max(0, maxDistance);
+  const limitSq = limit * limit;
+  const edges: (readonly [number, number])[] = [];
+  const points = field.points;
+  for (let a = 0; a < points.length; a += 1) {
+    const first = points[a];
+    if (first === undefined || first.radius < minRadius) continue;
+    for (let b = a + 1; b < points.length; b += 1) {
+      const second = points[b];
+      if (second === undefined || second.radius < minRadius) continue;
       const dx = first.x - second.x;
       const dy = first.y - second.y;
       if (dx * dx + dy * dy <= limitSq) edges.push([a, b]);

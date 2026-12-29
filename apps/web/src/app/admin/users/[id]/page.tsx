@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
 import { AdminUserSessionActions } from "@/components/AdminUserSessionActions";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
@@ -33,9 +34,15 @@ function DetailGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin users</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin users
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -135,12 +142,18 @@ function UserProfile({ user }: Readonly<{ user: AdminUserDetail }>) {
   return (
     <section className="admin-panel" aria-labelledby="admin-user-profile-heading">
       <div className="admin-panel-head">
-        <h2 id="admin-user-profile-heading">Profile</h2>
+        <h2 id="admin-user-profile-heading" data-reveal="rise" suppressHydrationWarning>
+          Profile
+        </h2>
         <span className={`admin-status-pill admin-status-${statusLabel(user)}`}>
           {statusLabel(user)}
         </span>
       </div>
-      <dl className="admin-summary-grid admin-user-facts">
+      <dl
+        className="admin-summary-grid admin-user-facts"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div>
           <dt>GitHub login</dt>
           <dd className="mono">{user.login}</dd>
@@ -235,10 +248,19 @@ export default async function AdminUserDetailPage({
       <div className="shell admin-console">
         <div className="admin-heading">
           <div>
-            <p className="eyebrow">Admin console</p>
-            <h1>Member detail</h1>
+            <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+              Admin console
+            </p>
+            <h1 data-reveal="words" suppressHydrationWarning>
+              <RevealWords text="Member detail" />
+            </h1>
           </div>
-          <form action={signOutOfOsQuest} className="admin-session">
+          <form
+            action={signOutOfOsQuest}
+            className="admin-session"
+            data-reveal="rise"
+            suppressHydrationWarning
+          >
             <span className="mono">Signed in as {access.actor.login}</span>
             <button type="submit" className="btn btn-ghost">
               Sign out
@@ -246,7 +268,7 @@ export default async function AdminUserDetailPage({
           </form>
         </div>
         <AdminNav current="users" isAdmin />
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           <h2>Account not found</h2>
           <p>That member ID is not a stored MUGEN account, or the account was removed.</p>
           <Link className="btn" href="/admin/users">
@@ -263,10 +285,19 @@ export default async function AdminUserDetailPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin console</p>
-          <h1>{user.login}</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin console
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text={user.login} />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -276,7 +307,7 @@ export default async function AdminUserDetailPage({
 
       <AdminNav current="users" isAdmin />
 
-      <div className="admin-detail-actions">
+      <div className="admin-detail-actions" data-reveal="rise" suppressHydrationWarning>
         <Link className="btn btn-ghost" href="/admin/users">
           ← All members
         </Link>
@@ -285,14 +316,19 @@ export default async function AdminUserDetailPage({
         </Link>
       </div>
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Non-secret account and session metadata from Postgres. Session tokens are never selected,
         returned or logged.
       </p>
 
       <UserProfile user={user} />
 
-      <section className="admin-panel" aria-labelledby="admin-user-accounts-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-user-accounts-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-user-accounts-heading">Sign-in providers</h2>
           <span className="admin-panel-tag">{formatNumber(user.accounts.length)} linked</span>
@@ -300,7 +336,12 @@ export default async function AdminUserDetailPage({
         <AccountTable user={user} />
       </section>
 
-      <section className="admin-panel" aria-labelledby="admin-user-sessions-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-user-sessions-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-user-sessions-heading">Sessions</h2>
           <span className="admin-panel-tag">

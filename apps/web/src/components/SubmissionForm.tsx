@@ -6,12 +6,9 @@ import {
   parseSubmissionRepoUrl,
   SUBMISSION_PITCH_MAX_LENGTH,
   SUBMISSION_PITCH_MIN_LENGTH,
-  SUBMISSION_PROJECT_NAME_MAX_LENGTH,
-  SUBMISSION_PROJECT_NAME_MIN_LENGTH,
   SUBMISSION_WANTED_SUPPORT_MAX_LENGTH,
   SUBMISSION_WANTED_SUPPORT_MIN_LENGTH,
   submissionPitchSchema,
-  submissionProjectNameSchema,
   submissionWantedSupportSchema,
 } from "@osquest/core";
 import Link from "next/link";
@@ -25,7 +22,6 @@ type SubmissionStatus = "pending" | "approved" | "rejected" | "auto_rejected";
 type SubmissionCheckState = "queued" | "checking" | "checked" | "failed";
 
 interface FieldValues {
-  readonly projectName: string;
   readonly repoUrl: string;
   readonly description: string;
   readonly wantedSupport: string;
@@ -47,14 +43,12 @@ interface Feedback {
 }
 
 const EMPTY_VALUES: FieldValues = {
-  projectName: "",
   repoUrl: "",
   description: "",
   wantedSupport: "",
 };
 
 const SUBMISSION_FIELDS: Readonly<Record<string, string>> = {
-  projectName: "Project name",
   repoUrl: "GitHub link",
   description: "Description",
   wantedSupport: "What you want from MUGEN",
@@ -99,7 +93,6 @@ function validateFields(
   readonly errors: Readonly<Record<string, string>>;
   readonly normalizedUrl: string | null;
   readonly action: {
-    projectName: string;
     repoUrl: string;
     description: string;
     wantedSupport: string;
@@ -107,11 +100,6 @@ function validateFields(
 } {
   const errors: Record<string, string> = {};
   let normalizedUrl: string | null = null;
-
-  const projectName = submissionProjectNameSchema.safeParse(values.projectName);
-  if (!projectName.success) {
-    errors.projectName = projectName.error.issues[0]?.message ?? "Enter a project name.";
-  }
 
   const trimmedUrl = values.repoUrl.trim();
   if (trimmedUrl.length === 0) {
@@ -148,12 +136,10 @@ function validateFields(
     normalizedUrl,
     action:
       Object.keys(errors).length === 0 &&
-      projectName.success &&
       description.success &&
       wantedSupport.success &&
       normalizedUrl !== null
         ? {
-            projectName: projectName.data,
             repoUrl: normalizedUrl,
             description: description.data,
             wantedSupport: wantedSupport.data,
@@ -246,9 +232,9 @@ export interface SubmissionFormProps {
 }
 
 /**
- * My repo submission form. Validates project name, GitHub link and ownership
- * instantly without touching GitHub, then persists via `/api/submissions` and
- * polls owner-scoped live status from Postgres while the worker checks the
+ * My repo submission form. Validates the GitHub link and ownership instantly
+ * without touching GitHub, then persists via `/api/submissions` and polls
+ * owner-scoped live status from Postgres while the worker checks the
  * repository and a curator decides. Decisions and curator messages arrive in
  * the in-app inbox.
  */
@@ -300,7 +286,9 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
           return;
         }
         if (response.status === 404) {
-          setPollError("That submission could not be found. Submit again or check My submissions.");
+          setPollError(
+            "That submission could not be found. Submit again or check your tracked projects.",
+          );
           return;
         }
         if (response.ok) {
@@ -394,9 +382,8 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
       const fullName =
         typeof submission?.fullName === "string" ? submission.fullName : checked.action.repoUrl;
       const projectName =
-        typeof submission?.projectName === "string"
-          ? submission.projectName
-          : checked.action.projectName;
+        typeof submission?.projectName === "string" ? submission.projectName : null;
+      const submittedName = projectName ?? fullName;
       const status = isSubmissionStatus(submission?.status) ? submission.status : "pending";
       const checkState = isCheckState(submission?.checkState) ? submission.checkState : "queued";
 
@@ -405,7 +392,7 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
       setAttempted(false);
       setFeedback({
         kind: "success",
-        message: `Submitted ${projectName}. We're checking the repository now — live status appears below and the curator decision arrives in your in-app inbox.`,
+        message: `Submitted ${submittedName}. We're checking the repository now — live status appears below and the curator decision arrives in your in-app inbox.`,
       });
       if (id !== null) {
         setActive({
@@ -428,7 +415,6 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
     }
   }
 
-  const projectNameError = showError("projectName");
   const repoUrlError = showError("repoUrl");
   const descriptionError = showError("description");
   const wantedSupportError = showError("wantedSupport");
@@ -451,31 +437,6 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
         onSubmit={handleSubmit}
         noValidate
       >
-        <label className="admin-field" htmlFor="submission-project-name">
-          <span>Project name</span>
-          <input
-            id="submission-project-name"
-            name="projectName"
-            type="text"
-            autoComplete="off"
-            maxLength={SUBMISSION_PROJECT_NAME_MAX_LENGTH}
-            placeholder="What should contributors see?"
-            value={values.projectName}
-            onChange={(event) => updateField("projectName", event.target.value)}
-            aria-invalid={projectNameError !== undefined}
-            aria-describedby="submission-project-name-hint"
-            required
-          />
-        </label>
-        <p
-          id="submission-project-name-hint"
-          className={projectNameError !== undefined ? "form-field-error" : "admin-hint"}
-          role={projectNameError !== undefined ? "alert" : undefined}
-        >
-          {projectNameError ??
-            `${SUBMISSION_PROJECT_NAME_MIN_LENGTH}–${SUBMISSION_PROJECT_NAME_MAX_LENGTH} characters.`}
-        </p>
-
         <label className="admin-field" htmlFor="submission-repo-url">
           <span>GitHub link</span>
           <input
@@ -505,7 +466,7 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
           <textarea
             id="submission-description"
             name="description"
-            rows={5}
+            rows={3}
             maxLength={SUBMISSION_PITCH_MAX_LENGTH}
             placeholder="What does the project do, who is it for, and how can a new contributor help?"
             value={values.description}
@@ -529,7 +490,7 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
           <textarea
             id="submission-wanted-support"
             name="wantedSupport"
-            rows={4}
+            rows={3}
             maxLength={SUBMISSION_WANTED_SUPPORT_MAX_LENGTH}
             placeholder="More contributors, review on a starter issue, documentation help, visibility…"
             value={values.wantedSupport}
@@ -598,7 +559,7 @@ export function SubmissionForm({ submitterLogin }: SubmissionFormProps) {
             </p>
           ) : null}
           <p className="my-repo-live-links">
-            <Link href="/my/submissions">View all submissions</Link>
+            <Link href="/my-repo#track-your-projects">Track your projects</Link>
             {active.status !== "pending" || active.checkState === "failed" ? (
               <button
                 type="button"

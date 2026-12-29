@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Theme } from "@/lib/theme";
 import { getViewerSafe } from "@/lib/viewer";
 import { SiteHeader } from "./SiteHeader";
 
@@ -7,9 +8,9 @@ import { SiteHeader } from "./SiteHeader";
  * stream their skeleton immediately instead of waiting on Auth.js/Postgres.
  * Fail closed: a viewer lookup error renders the signed-out state.
  */
-export async function ViewerSiteHeader() {
+export async function ViewerSiteHeader({ theme }: { readonly theme?: Theme | undefined } = {}) {
   const viewer = await getViewerSafe().catch(() => null);
-  return <SiteHeader viewer={viewer} />;
+  return <SiteHeader viewer={viewer} theme={theme} />;
 }
 
 /** Admin-panel footer shortcut, only shown for a fresh verified admin. */

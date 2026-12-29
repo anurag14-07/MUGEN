@@ -552,11 +552,12 @@ has passed with no activity and `current` resets to 0.
 - **Submission intake (`/my-repo`).** `parseSubmissionRepoUrl` accepts only canonical
   `https://github.com/{owner}/{name}` (optional trailing slash), rejects query/fragment,
   credentials, ports, `www.`, extra paths and `.git` suffixes, and lowercases owner/name
-  into the normalized URL. The My repo form collects a project name
-  (`submissionProjectNameSchema`, 2–80 chars), GitHub link, description
+  into the normalized URL. The My repo form collects a GitHub link, description
   (`submissionPitchSchema`, stored as `pitch`, 50–1500 chars) and "what do you want from
-  MUGEN?" (`submissionWantedSupportSchema`, 10–1000 chars). The HTTP boundary validates
-  the body with strict zod and never calls GitHub.
+  MUGEN?" (`submissionWantedSupportSchema`, 10–1000 chars); it no longer asks for a project
+  name. The HTTP boundary validates the body with strict zod (accepting an optional legacy
+  `projectName`, validated with `submissionProjectNameSchema`, when a client still supplies
+  it) and never calls GitHub.
 - **Ownership is instant and GitHub-free.** `evaluateSubmissionOwnership({ owner,
   submitterLogin })` compares the repository owner with the signed-in GitHub login
   case-insensitively and returns the fixed message `You do not own this repository.` on a

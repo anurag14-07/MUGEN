@@ -83,7 +83,11 @@ describe("ProjectsResults", () => {
       cursor: "current-cursor",
     });
     expect(html).toContain("Showing 1 repository · more available");
+    expect(html).toContain('class="project-results-count mono" data-reveal="rise"');
+    expect(html).toContain('class="project-card-reveal reveal-delay-0" data-reveal="card"');
+    expect(html).toContain('class="paper-repo-card"');
     expect(html).toContain('href="/repos/octocat/hello-world"');
+    expect(html).not.toContain("Inspect");
     expect(html).toContain("octocat/hello-world");
     expect(html).toContain("Great for newcomers");
     expect(html).toContain("1.2K");
@@ -103,6 +107,7 @@ describe("ProjectsResults", () => {
 
     expect(mocks.getCatalogPage).toHaveBeenCalledWith({ limit: 24, sort: "trending" });
     expect(html).toContain("Showing 1 repository");
+    expect(html.match(/href="\/repos\/octocat\/hello-world"/g)).toHaveLength(1);
     expect(html).not.toContain("more available");
     expect(html).not.toContain("First page");
     expect(html).not.toContain("Next page");
@@ -113,6 +118,7 @@ describe("ProjectsResults", () => {
 
     const html = await renderResults({ q: "nothing", sort: "newest", beginner: false });
 
+    expect(html).toContain('class="paper-empty" data-reveal="card"');
     expect(html).toContain("No projects match those filters");
     expect(html).toContain('href="/projects"');
     expect(html).toContain("Clear all filters");

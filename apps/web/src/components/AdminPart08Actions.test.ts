@@ -23,9 +23,6 @@ describe("SubmissionForm", () => {
   it("renders accessible fields, counters and validation hints", () => {
     const html = renderToStaticMarkup(createElement(SubmissionForm, { submitterLogin: "octocat" }));
     expect(html).toContain('aria-label="Submit your repository"');
-    expect(html).toContain('id="submission-project-name"');
-    expect(html).toContain('name="projectName"');
-    expect(html).toContain('maxLength="80"');
     expect(html).toContain('id="submission-repo-url"');
     expect(html).toContain('placeholder="https://github.com/octocat/your-repo"');
     expect(html).toContain('id="submission-description"');
@@ -38,6 +35,8 @@ describe("SubmissionForm", () => {
     expect(html).toContain("Submit project for review");
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
+    expect(html).not.toContain('name="projectName"');
+    expect(html).not.toContain('id="submission-project-name"');
     expect(html).not.toContain("maintainer of this repository");
   });
 });

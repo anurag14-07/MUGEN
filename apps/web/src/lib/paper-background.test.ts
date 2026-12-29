@@ -3,10 +3,23 @@ import {
   type CommitToken,
   commitTokenAlpha,
   constellationLines,
+  constellationPulse,
   createBackgroundDots,
   createCommitTokens,
+  createStarfield,
   PAPER_BACKGROUND,
+  PAPER_BG_CONSTELLATION_NAMES,
+  PAPER_BG_CONSTELLATION_RGB,
+  PAPER_BG_DARK_PALETTE,
+  PAPER_BG_LIGHT_PALETTE,
+  PAPER_BG_SHOOTING_STAR,
+  PAPER_BG_STARFIELD,
   PAPER_BG_TOKEN_LABELS,
+  paletteTokenRgb,
+  paperBackgroundPalette,
+  shootingStar,
+  starHaloScale,
+  starOpacity,
   stepBackgroundDot,
   stepCommitToken,
   tokenRgb,
@@ -105,6 +118,132 @@ describe("constellationLines", () => {
   });
 });
 
+describe("createStarfield", () => {
+  it("builds a deterministic metallic-blue sky from real constellations", () => {
+    const first = createStarfield(1280, 900);
+    const second = createStarfield(1280, 900);
+    const other = createStarfield(1280, 900, PAPER_BG_STARFIELD.seed + 1);
+
+    expect(first).toEqual(second);
+    expect(first).not.toEqual(other);
+    expect(PAPER_BG_CONSTELLATION_NAMES).toEqual([
+      "Ursa Major",
+      "Orion",
+      "Cassiopeia",
+      "Cygnus",
+      "Leo",
+    ]);
+    expect(first.constellations.length).toBeGreaterThanOrEqual(
+      PAPER_BG_STARFIELD.minConstellations,
+    );
+    expect(first.constellations.length).toBeLessThanOrEqual(PAPER_BG_STARFIELD.maxConstellations);
+    expect(first.stars.length).toBeGreaterThan(20);
+    expect(first.stars.length).toBeLessThanOrEqual(PAPER_BG_STARFIELD.maxStars);
+    for (const star of first.stars) {
+      expect(star.ox).toBeGreaterThanOrEqual(6);
+      expect(star.ox).toBeLessThanOrEqual(1280 - 6);
+      expect(star.oy).toBeGreaterThanOrEqual(6);
+      expect(star.oy).toBeLessThanOrEqual(900 - 6);
+      expect(star.radius).toBeGreaterThanOrEqual(PAPER_BG_STARFIELD.starRadiusMin);
+      expect(star.radius).toBeLessThanOrEqual(PAPER_BG_STARFIELD.anchorRadiusMax);
+      expect(typeof star.accent).toBe("boolean");
+    }
+    const names = first.constellations.map((constellation) => constellation.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const constellation of first.constellations) {
+      expect(PAPER_BG_CONSTELLATION_NAMES).toContain(constellation.name);
+      expect(constellation.stars.length).toBeGreaterThanOrEqual(5);
+      expect(constellation.edges.length).toBeGreaterThan(0);
+      for (const index of constellation.stars) {
+        expect(first.stars[index]).toBeDefined();
+      }
+      for (const [from, to] of constellation.edges) {
+        expect(constellation.stars[from]).toBeDefined();
+        expect(constellation.stars[to]).toBeDefined();
+        expect(from).not.toBe(to);
+      }
+      expect(constellation.phase).toBeGreaterThanOrEqual(0);
+      expect(constellation.phase).toBeLessThanOrEqual(Math.PI * 2);
+    }
+  });
+
+  it("uses Orion's recognizable belt and shoulders when Orion is present", () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const field = createStarfield(1600, 1000, seed);
+      const orion = field.constellations.find((constellation) => constellation.name === "Orion");
+      if (orion === undefined) continue;
+      expect(orion.stars).toHaveLength(7);
+      expect(orion.edges).toContainEqual([2, 3]);
+      expect(orion.edges).toContainEqual([3, 4]);
+      const shoulder = field.stars[orion.stars[0] ?? -1];
+      const foot = field.stars[orion.stars[6] ?? -1];
+      if (shoulder === undefined || foot === undefined) throw new Error("missing Orion stars");
+      expect(foot.oy).toBeGreaterThan(shoulder.oy);
+      return;
+    }
+    throw new Error("expected Orion to appear for at least one seed");
+  });
+
+  it("handles degenerate dimensions without producing stars", () => {
+    expect(createStarfield(0, 500)).toEqual({ stars: [], constellations: [] });
+    expect(createStarfield(500, -10)).toEqual({ stars: [], constellations: [] });
+    expect(createStarfield(Number.NaN, Number.POSITIVE_INFINITY)).toEqual({
+      stars: [],
+      constellations: [],
+    });
+  });
+
+  it("twinkles within bounds and brightens slightly near the pointer", () => {
+    const field = createStarfield(1280, 900);
+    const star = field.stars[0];
+    if (star === undefined) throw new Error("missing star");
+    const plain = starOpacity(star, 0);
+    const far = starOpacity(star, 0, { x: 10_000, y: 10_000 });
+    const near = starOpacity(star, 0, { x: star.ox, y: star.oy });
+    expect(plain).toBe(far);
+    expect(near).toBeGreaterThan(far);
+    expect(near).toBeLessThanOrEqual(1);
+    expect(starOpacity(star, 1.3)).toBeGreaterThanOrEqual(0);
+    expect(starOpacity(star, 1.3)).toBeLessThanOrEqual(1);
+    expect(starHaloScale(star, 0)).not.toBe(starHaloScale(star, 1.2));
+    expect(starHaloScale(star, 0)).toBeGreaterThan(0);
+  });
+
+  it("pulses constellation lines within the tuned alpha band", () => {
+    const low = constellationPulse(0, 0);
+    const high = constellationPulse(Math.PI / 2 / 0.85, 0);
+    expect(low).toBeGreaterThan(0);
+    expect(high).toBeGreaterThan(low);
+    expect(high).toBeLessThanOrEqual(PAPER_BG_STARFIELD.constellationAlpha);
+    expect(constellationPulse(0, 0)).toBe(low);
+  });
+
+  it("schedules deterministic shooting stars only inside their window", () => {
+    expect(shootingStar(0, 1280, 900)).toBeNull();
+    expect(shootingStar(PAPER_BG_SHOOTING_STAR.cycle / 2, 1280, 900)).toBeNull();
+    expect(shootingStar(1, 0, 900)).toBeNull();
+    expect(shootingStar(Number.NaN, 1280, 900)).toBeNull();
+
+    const mid = shootingStar(PAPER_BG_SHOOTING_STAR.duration / 2, 1280, 900);
+    const repeat = shootingStar(PAPER_BG_SHOOTING_STAR.duration / 2, 1280, 900);
+    const nextCycle = shootingStar(
+      PAPER_BG_SHOOTING_STAR.cycle + PAPER_BG_SHOOTING_STAR.duration / 2,
+      1280,
+      900,
+    );
+    expect(mid).not.toBeNull();
+    expect(mid).toEqual(repeat);
+    expect(nextCycle).not.toBeNull();
+    if (mid === null) throw new Error("expected a shooting star");
+    expect(mid.progress).toBeCloseTo(0.5, 6);
+    expect(mid.alpha).toBeCloseTo(1, 6);
+    for (const value of [mid.ax, mid.ay, mid.bx, mid.by]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(Math.hypot(mid.bx - mid.ax, mid.by - mid.ay)).toBeGreaterThan(10);
+  });
+});
+
 describe("createCommitTokens", () => {
   it("creates twelve tokens cycling labels, tones and pill flags", () => {
     const tokens = createCommitTokens(1000, 500, () => 0.5);
@@ -200,5 +339,39 @@ describe("token appearance with CSP-safe fonts", () => {
   it("uses a local system monospace stack instead of a CDN font", () => {
     expect(PAPER_BACKGROUND.tokenFont).toContain("ui-monospace");
     expect(PAPER_BACKGROUND.tokenFont).not.toContain("IBM Plex");
+  });
+});
+
+describe("paperBackgroundPalette", () => {
+  it("uses the metallic-blue reference family in light mode", () => {
+    expect(paperBackgroundPalette("light")).toBe(PAPER_BG_LIGHT_PALETTE);
+    expect(PAPER_BG_CONSTELLATION_RGB).toBe("96, 165, 250");
+    expect(PAPER_BG_LIGHT_PALETTE.constellationRgb).toBe("37, 99, 235");
+    expect(PAPER_BG_LIGHT_PALETTE.constellationDeepRgb).toBe("30, 58, 138");
+    expect(PAPER_BG_LIGHT_PALETTE.constellationGlowRgb).toBe("96, 165, 250");
+    expect(PAPER_BG_LIGHT_PALETTE.starCoolRgb).toBe("37, 99, 235");
+    expect(PAPER_BG_LIGHT_PALETTE.starAccentRgb).toBe("96, 165, 250");
+    expect(PAPER_BG_LIGHT_PALETTE.shootingStarRgb).toBe("59, 130, 246");
+    expect(PAPER_BG_LIGHT_PALETTE.dotIdle).toBe("#E4E4E7");
+    expect(paletteTokenRgb(PAPER_BG_LIGHT_PALETTE, "emerald")).toBe("5, 150, 105");
+  });
+
+  it("uses a distinct icy metallic-blue dark palette", () => {
+    expect(paperBackgroundPalette("dark")).toBe(PAPER_BG_DARK_PALETTE);
+    expect(PAPER_BG_DARK_PALETTE.constellationRgb).toBe("96, 165, 250");
+    expect(PAPER_BG_DARK_PALETTE.constellationDeepRgb).toBe("37, 99, 235");
+    expect(PAPER_BG_DARK_PALETTE.constellationGlowRgb).toBe("191, 219, 254");
+    expect(PAPER_BG_DARK_PALETTE.starCoolRgb).toBe("219, 234, 254");
+    expect(PAPER_BG_DARK_PALETTE.starAccentRgb).toBe("147, 197, 253");
+    expect(PAPER_BG_DARK_PALETTE.shootingStarRgb).toBe("191, 219, 254");
+    expect(PAPER_BG_DARK_PALETTE.dotIdle).not.toBe(PAPER_BG_LIGHT_PALETTE.dotIdle);
+    expect(paletteTokenRgb(PAPER_BG_DARK_PALETTE, "slate")).not.toBe(
+      paletteTokenRgb(PAPER_BG_LIGHT_PALETTE, "slate"),
+    );
+  });
+
+  it("keeps dark-mode idle dots dimmer and calmer than highlighted dots", () => {
+    expect(PAPER_BG_DARK_PALETTE.dotIdle).toBe("#595961");
+    expect(PAPER_BG_DARK_PALETTE.dotIdle).not.toBe(PAPER_BG_DARK_PALETTE.dotActive);
   });
 });

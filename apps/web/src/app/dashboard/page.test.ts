@@ -98,6 +98,7 @@ describe("DashboardPage", () => {
     expect(html).toContain('name="callbackUrl"');
     expect(html).toContain('value="/dashboard"');
     expect(html).not.toContain('value="/claims"');
+    expect(html).toContain('class="shell admin-gate enchant-panel"');
     expect(html).not.toContain("My claims");
     expect(mocks.listUserClaims).not.toHaveBeenCalled();
   });
@@ -107,6 +108,8 @@ describe("DashboardPage", () => {
     const html = await renderPage();
     expect(html).toContain("Claims are unavailable for this account.");
     expect(html).toContain("Sign out");
+    expect(html).toContain('class="shell admin-gate"');
+    expect(html).not.toContain("enchant-panel");
     expect(html).not.toContain("Abandon claim");
   });
 

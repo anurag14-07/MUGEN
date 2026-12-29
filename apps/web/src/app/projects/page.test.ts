@@ -68,6 +68,8 @@ describe("ProjectsPage", () => {
     expect(html).toContain('name="pushedWithinDays"');
     expect(html).toContain('name="sort"');
     expect(html).toContain("Has beginner issues");
+    expect(html).not.toContain("Apply filters");
+    expect(html).not.toContain('type="submit"');
     expect(html).toContain('data-testid="projects-results"');
     expect(html).toContain('data-sort="trending"');
     expect(html).toContain('data-beginner="false"');

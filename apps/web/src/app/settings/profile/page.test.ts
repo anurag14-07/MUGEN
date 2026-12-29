@@ -126,7 +126,8 @@ describe("ProfileSettingsPage", () => {
     expect(mocks.getProfileSettings).toHaveBeenCalledWith(expect.anything(), {
       userId: USER_ID,
     });
-    expect(html).toContain("Profile settings");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Profile settings");
     expect(html).toContain('name="profilePublic"');
     expect(html).toContain('name="frameKey"');
     expect(html).toContain('<option value="frame-kindled" selected="">Kindled Frame');

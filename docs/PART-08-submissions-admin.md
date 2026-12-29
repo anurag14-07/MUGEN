@@ -24,13 +24,13 @@ TASK
 Implement submission and admin review.
 
 SUBMISSION FLOW
-1. /my-repo page (login required): fields project name, GitHub link, description ("why should we list this?", 50-1500 chars) and what you want from MUGEN (10-1000 chars).
+1. /my-repo page (login required): fields GitHub link, description ("why should we list this?", 50-1500 chars) and what you want from MUGEN (10-1000 chars). No project name field is shown; `projectName` remains an optional nullable legacy/admin field.
    Instant GitHub-free URL validation (strict regex for https://github.com/{owner}/{name}) and ownership check against the signed-in login. Show clear error messages.
 2. POST handler (zod): normalize and lowercase the URL; reject if the repo is already listed or already pending; limit 3 pending submissions per user and 10 per day per user.
 3. Worker fetches repo facts once via packages/github (stars, license, last push, open issues, archived, fork, language, README excerpt) and re-checks ownership.
 4. Hard checks auto-reject: ownership mismatch or private/missing repository. Quality gates (license present, not archived, not a fork, pushed within 12 months, at least 3 open issues, README present) are advisory warnings for the curator.
 5. Accepted submissions wait for a curator in /admin/submissions. The submitter polls live status from Postgres only.
-6. Submitter dashboard /my/submissions with status, decision message and reason; status also shown in /my-repo.
+6. Submitter history lives under "Track your projects" at /my-repo#track-your-projects with status, decision message and reason; /my/submissions permanently redirects there preserving a valid cursor.
 
 ADMIN SIDE
 7. /admin/submissions ("Recommendations"): queue with filters (pending, approved, rejected), sort oldest first, and counts. /admin/submissions/[id]: details, GitHub link, stored facts, advisory gate warnings, the submitted info, an editable "curated summary" field and optional manual difficulty tweak for the first issues, a required decision message, then "Select & notify owner" or "Reject & notify owner".

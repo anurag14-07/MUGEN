@@ -16,7 +16,8 @@ describe("HowPointsWorkPage", () => {
     try {
       const element = await HowPointsWorkPage();
       const html = renderToString(element);
-      expect(html).toContain("How EXP works");
+      expect(html).toContain('<h1 data-reveal="words">');
+      expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("How EXP works");
       expect(html).toContain("Issue ratings");
 
       const duplicateKeyWarnings = errorSpy.mock.calls

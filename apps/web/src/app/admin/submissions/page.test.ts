@@ -164,7 +164,8 @@ describe("AdminSubmissionsPage", () => {
       limit: 50,
     });
     expect(html).toContain("Signed in as rev (reviewer)");
-    expect(html).toContain("<h1>Recommendations</h1>");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Recommendations");
     expect(html).toContain('href="/admin/submissions"');
     expect(html).toContain('href="/admin/submissions?status=approved"');
     expect(html).toContain('href="/admin/submissions?status=rejected"');

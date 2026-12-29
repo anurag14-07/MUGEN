@@ -27,7 +27,7 @@ Implement login, the claim flow, PR verification and awarding.
 WEB SIDE
 1. Auth.js (v5) with Drizzle adapter, GitHub provider, JWT or database sessions (choose one, justify in DECISIONS.md), scope read:user.
    On first login upsert the users row by github_id (login may change, id never does). Reject banned users.
-2. Login interstitial: when a visitor clicks "Work on this" while signed out, send them through GitHub OAuth and return to the same issue, preserving the intent
+2. Login interstitial: when a visitor clicks "Assign issue" in an issue dialog while signed out, send them through GitHub OAuth and return to the same issue, preserving the intent
    (callbackUrl validated against our own origin to prevent open redirects).
 3. POST /api/claims (server action or route handler): zod-validated; checks login, ban status, issue open, max 5 active claims, no duplicate claim;
    in ONE transaction inserts the claim with difficulty_at_claim and points_at_claim copied from the issue; returns the GitHub issue URL.

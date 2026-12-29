@@ -165,7 +165,8 @@ missing or malformed. See [docs/ENV.md](docs/ENV.md) for formats, loading order,
   analysis are in [docs/CLAIM_FLOW.md](docs/CLAIM_FLOW.md).
 - Part 08 (submissions and admin review) is wired: logged-in users submit strict
   `https://github.com/owner/repo` URLs with a 50–1500 char pitch at `/submit`, track
-  outcomes at `/my/submissions`, and reviewers/admins work the queue at
+  outcomes under "Track your projects" at `/my-repo#track-your-projects` (`/my/submissions`
+  redirects there), and reviewers/admins work the queue at
   `/admin/submissions`; admins get job/failure/abuse and role management at
   `/admin/system`. Migration `0007_lethal_sage.sql` adds submission check state,
   fact/gate snapshots and curated summary/manual difficulty fields. The worker's

@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { PageEnter } from "@/components/PageEnter";
 import { PaperBackground } from "@/components/PaperBackground";
 import { PaperFooter } from "@/components/PaperFooter";
+import { ScrollRevealObserver } from "@/components/ScrollRevealObserver";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ViewerFooterAdminLink, ViewerSiteHeader } from "@/components/ViewerChrome";
 import { pageTitle, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
+import { parseTheme, THEME_COOKIE_NAME } from "@/lib/theme";
 import "./globals.css";
 import "./paper.css";
 
@@ -31,15 +34,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // (home/trending/leaderboard/repo tags); only the HTML shell is dynamic and
   // personalized slots stream in behind Suspense.
   await connection();
+  const cookieStore = await cookies();
+  const theme = parseTheme(cookieStore.get(THEME_COOKIE_NAME)?.value) ?? undefined;
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <body className="paper-body">
         <PaperBackground />
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Suspense fallback={<SiteHeader pending />}>
-          <ViewerSiteHeader />
+        <Suspense fallback={<SiteHeader pending theme={theme} />}>
+          <ViewerSiteHeader theme={theme} />
         </Suspense>
         <main id="main" className="site-main">
           <PageEnter>{children}</PageEnter>
@@ -51,6 +56,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Suspense>
           }
         />
+        <ScrollRevealObserver />
         <AnalyticsBeacon />
       </body>
     </html>

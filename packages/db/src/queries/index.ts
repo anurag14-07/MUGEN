@@ -189,12 +189,14 @@ export {
 } from "./gamification";
 export {
   type GetRepoWithIssuesInput,
+  getOpenIssuePreviews,
   getRepoWithIssues,
   type IssueListItem,
   type IssueSort,
   type IssueState,
   type ListIssuesInput,
   listIssues,
+  type OpenIssuePreview,
   type RepoMaintainerRef,
 } from "./issues";
 export {

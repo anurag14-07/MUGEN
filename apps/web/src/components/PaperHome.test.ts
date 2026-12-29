@@ -8,6 +8,7 @@ vi.mock("next/link", () => ({
     return createElement("a", { href, ...rest }, children);
   },
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/projects" }));
 vi.mock("@/app/login/actions", () => ({
   signInWithGitHub: vi.fn(),
   signOutOfOsQuest: vi.fn(),
@@ -82,9 +83,16 @@ describe("SiteHeader", () => {
     expect(html).not.toContain('href="/claims"');
     expect(html).not.toContain("My claims");
     expect(html).not.toContain("/login?callbackUrl=/dashboard");
-    expect(html).toContain('href="/login"');
+    expect(html).not.toContain('href="/login"');
     expect(html).toContain("GitHub login");
     expect(html).toContain('aria-label="GitHub login"');
+    expect(html).toContain('name="callbackUrl"');
+    expect(html).toContain('value="/dashboard"');
+    expect(html).toContain('class="site-nav-login-form"');
+    expect(html).toContain('class="site-nav-brand"');
+    expect(html).toContain('class="site-nav-brand-mark"');
+    expect(html).toContain('class="site-nav-slider is-hidden"');
+    expect(html).toContain('class="site-nav-link is-active" aria-current="page"');
     expect(html).not.toContain('href="/admin"');
     expect(html).not.toContain('href="/repos"');
     expect(html).not.toContain('href="/issues"');
@@ -100,7 +108,8 @@ describe("SiteHeader", () => {
     expect(html).toContain('aria-controls="notification-inbox-panel"');
     expect(html).toContain("inbox-avatar-img");
     expect(html).toContain('href="/dashboard"');
-    expect(html).toContain('href="/u/octocat"');
+    expect(html).not.toContain('href="/u/octocat"');
+    expect(html).not.toContain("View profile");
     expect(html).not.toContain('href="/claims"');
     expect(html).not.toContain("/login?callbackUrl=/dashboard");
     expect(html).not.toContain('href="/login"');
@@ -127,6 +136,20 @@ describe("SiteHeader", () => {
     expect(html).not.toContain('aria-label="GitHub login"');
     expect(html).not.toContain('aria-label="Open notifications');
   });
+
+  it("renders the accessible day/night toggle and reflects a dark cookie", () => {
+    const light = clean(renderToStaticMarkup(createElement(SiteHeader)));
+    expect(light).toContain('type="button"');
+    expect(light).toContain('class="theme-toggle"');
+    expect(light).toContain('aria-label="Switch to night mode"');
+    expect(light).toContain('aria-pressed="false"');
+    expect(light).not.toContain('style="');
+
+    const dark = clean(renderToStaticMarkup(createElement(SiteHeader, { theme: "dark" })));
+    expect(dark).toContain('class="theme-toggle is-dark"');
+    expect(dark).toContain('aria-label="Switch to day mode"');
+    expect(dark).toContain('aria-pressed="true"');
+  });
 });
 
 describe("PaperFooter", () => {
@@ -143,20 +166,27 @@ describe("PaperFooter", () => {
       "/about",
       "/privacy",
       "/terms",
-      "/login",
       "/settings/profile",
       "/settings/account",
-      "/my/submissions",
+      "/my-repo#track-your-projects",
     ]) {
       expect(html).toContain(`href="${href}"`);
     }
     expect(html).toContain("EXP history");
     expect(html).toContain("How EXP works");
     expect(html).toContain("My repo");
+    expect(html).toContain("Track your projects");
+    expect(html).not.toContain("/my/submissions");
+    expect(html).not.toContain("My submissions");
     expect(html).not.toContain('href="/claims"');
     expect(html).not.toContain('href="/repos"');
     expect(html).not.toContain('href="/submit"');
     expect(html).not.toContain('href="/admin"');
+    expect(html).not.toContain('href="/login"');
+    expect(html).toContain("Sign in with GitHub");
+    expect(html).toContain('class="paper-footer-login-form"');
+    expect(html).toContain('name="callbackUrl"');
+    expect(html).toContain('value="/dashboard"');
     expect(html).not.toContain('style="');
   });
 
@@ -172,6 +202,14 @@ describe("PaperFooter", () => {
     );
     expect(html).toContain("streamed admin");
     expect(html).not.toContain('href="/admin"');
+  });
+
+  it("does not render the removed giant MUGEN footer sign-off", () => {
+    const html = clean(renderToStaticMarkup(createElement(PaperFooter)));
+    expect(html).toContain("paper-footer-bottom");
+    expect(html).not.toContain("paper-footer-signature");
+    expect(html).not.toContain('data-reveal="footer-signature"');
+    expect(html).not.toContain('style="');
   });
 });
 
@@ -269,7 +307,6 @@ describe("NotificationInbox", () => {
       renderToStaticMarkup(
         createElement(NotificationInboxPanelView, {
           open: false,
-          viewer: { login: "octocat", avatarUrl: null },
           notifications: [],
           pending: false,
           onClose: vi.fn(),
@@ -282,8 +319,8 @@ describe("NotificationInbox", () => {
     expect(html).toContain('aria-label="Notifications"');
     expect(html).toContain(' hidden=""');
     expect(html).toContain("You’re all caught up");
-    expect(html).toContain('href="/u/octocat"');
-    expect(html).toContain("View profile");
+    expect(html).not.toContain('href="/u/octocat"');
+    expect(html).not.toContain("View profile");
     expect(html).toContain("Sign out");
     expect(html).not.toContain("Mark all as read");
   });
@@ -293,7 +330,6 @@ describe("NotificationInbox", () => {
       renderToStaticMarkup(
         createElement(NotificationInboxPanelView, {
           open: true,
-          viewer: { login: "octo cat", avatarUrl: null },
           notifications: NOTIFICATIONS,
           pending: false,
           onClose: vi.fn(),
@@ -309,7 +345,9 @@ describe("NotificationInbox", () => {
     expect(html).toContain('href="/points"');
     expect(html).toContain('aria-label="Mark &quot;EXP awarded&quot; as read"');
     expect(html).toContain("Mark all as read");
-    expect(html).toContain('href="/u/octo%20cat"');
+    expect(html).not.toContain("/u/octo%20cat");
+    expect(html).not.toContain("View profile");
+    expect(html).toContain("Sign out");
     expect(html).not.toContain("style=");
   });
 

@@ -132,7 +132,8 @@ describe("AdminPage", () => {
     const html = renderToString(await AdminPage({ searchParams: Promise.resolve({}) }));
 
     expect(html).toContain("Sign in with GitHub");
-    expect(html).toContain("Admin review");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Admin review");
     expect(html).not.toContain("Recent review audit");
     expect(mocks.listReviewQueue).not.toHaveBeenCalled();
     expect(mocks.listRepoReviewAudit).not.toHaveBeenCalled();

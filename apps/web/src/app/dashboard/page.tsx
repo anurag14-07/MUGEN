@@ -13,6 +13,7 @@ import { z } from "zod";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AbandonClaimButton } from "@/components/AbandonClaimButton";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getClaimActor } from "@/lib/claim-auth";
 import {
   claimErrorMessage,
@@ -150,18 +151,26 @@ function DashboardGate({
   title,
   lede,
   notice,
+  enchant = false,
   children,
 }: Readonly<{
   title: string;
   lede: string;
   notice?: string;
+  enchant?: boolean;
   children: ReactNode;
 }>) {
   return (
-    <div className="shell admin-gate">
-      <p className="eyebrow">Dashboard</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+    <div className={enchant ? "shell admin-gate enchant-panel" : "shell admin-gate"}>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Dashboard
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -236,6 +245,7 @@ export default async function DashboardPage({
       <DashboardGate
         title="Dashboard"
         lede="Sign in with GitHub to see the issues you are working on and the EXP you have earned."
+        enchant
       >
         <form action={signInWithGitHub}>
           <input type="hidden" name="callbackUrl" value="/dashboard" />
@@ -277,10 +287,19 @@ export default async function DashboardPage({
     <div className="shell">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1>Dashboard</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Dashboard
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Dashboard" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -288,12 +307,17 @@ export default async function DashboardPage({
         </form>
       </div>
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Track the issues you are working on. Active claims expire after 30 days without a merged PR
         (at most 5 active at once). EXP totals are summed straight from the append-only ledger.
       </p>
 
-      <dl className="facts-grid" aria-label="EXP summary">
+      <dl
+        className="facts-grid"
+        aria-label="EXP summary"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div>
           <dt>All-time EXP</dt>
           <dd>{allTimePoints}</dd>
@@ -334,11 +358,11 @@ export default async function DashboardPage({
       ) : null}
 
       {claims.page.items.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           <h2>No claims here yet</h2>
           <p>
             {params.status === undefined
-              ? "Browse open issues and choose “Work on this” to start your first claim."
+              ? "Browse open issues, open one, and choose “Assign issue” to start your first claim."
               : `You have no ${STATUS_LABELS[params.status].toLowerCase()} claims.`}
           </p>
           <Link className="btn" href="/issues">
@@ -348,8 +372,13 @@ export default async function DashboardPage({
       ) : (
         <>
           <ul className="claims-list">
-            {claims.page.items.map((claim) => (
-              <li key={claim.id}>
+            {claims.page.items.map((claim, index) => (
+              <li
+                key={claim.id}
+                className={`reveal-delay-${index % 8}`}
+                data-reveal="card"
+                suppressHydrationWarning
+              >
                 <ClaimCard claim={claim} />
               </li>
             ))}

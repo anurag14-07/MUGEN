@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RevealWords } from "@/components/RevealWords";
 import { canonicalUrl, pageTitle } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -12,19 +13,22 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="shell prose">
-      <h1>Privacy</h1>
-      <p className="lede">
-        MUGEN is a small, hand-curated board for finding open-source issues to work on. This page
-        describes exactly what is stored, why, and how to export or delete it.
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="Privacy" />
+      </h1>
+      <p className="lede" data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="MUGEN is a small, hand-curated board for finding open-source issues to work on. This page describes exactly what is stored, why, and how to export or delete it." />
       </p>
 
-      <h2>Browsing without an account</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Browsing without an account
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         You can browse repositories, issues, public profiles, and leaderboards without signing in.
         Browsing does not create an account and sets no analytics or advertising cookies. MUGEN
         loads no third-party trackers or external analytics scripts.
       </p>
-      <p>
+      <p data-reveal="rise" suppressHydrationWarning>
         We do collect first-party, privacy-friendly page-view counts so administrators can see which
         pages are used. When JavaScript is enabled and your browser does not send Do Not Track, a
         small beacon sends the page pathname to our own <code>/api/analytics/collect</code>{" "}
@@ -34,7 +38,7 @@ export default function PrivacyPage() {
         paths are not tracked. These analytics are stored in our own Postgres database and are not
         shared with third parties.
       </p>
-      <p>
+      <p data-reveal="rise" suppressHydrationWarning>
         Like most web servers, the hosting platform&apos;s access logs record basic technical
         information needed to run and secure the site, such as the HTTP method, path, response
         status, duration, and network details like your IP address. Our application&apos;s own
@@ -45,8 +49,10 @@ export default function PrivacyPage() {
         tokens, and user identities.
       </p>
 
-      <h2>What is stored when you sign in</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        What is stored when you sign in
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         Sign-in uses GitHub OAuth with the minimum <code>read:user</code> scope. GitHub sends us
         your numeric GitHub user ID, login, display name, avatar URL, and public email address if
         you have one. OAuth access tokens are discarded when the sign-in completes and are never
@@ -57,8 +63,10 @@ export default function PrivacyPage() {
         best-effort basis.
       </p>
 
-      <h2>What you create on MUGEN</h2>
-      <ul>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        What you create on MUGEN
+      </h2>
+      <ul data-reveal="rise" suppressHydrationWarning>
         <li>
           <strong>Claims:</strong> the issue you claim, when you claimed it, the issue rating,
           difficulty tier, and EXP frozen at claim time, status and status reasons, and any resolved
@@ -70,10 +78,10 @@ export default function PrivacyPage() {
           never edited or deleted; reversals are added as new negative entries.
         </li>
         <li>
-          <strong>Submissions:</strong> the repository URL, owner, name, project name, description,
-          what support you want from MUGEN, declared relationship to the repository, review status
-          and reasons, curator decision messages, and the stored repository facts and checks the
-          worker fetched to evaluate it.
+          <strong>Submissions:</strong> the repository URL, owner, name, an optional display name if
+          supplied, description, what support you want from MUGEN, declared relationship to the
+          repository, review status and reasons, curator decision messages, and the stored
+          repository facts and checks the worker fetched to evaluate it.
         </li>
         <li>
           <strong>Notifications and admin messages:</strong> in-app notification titles, bodies,
@@ -90,8 +98,10 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Why we use it</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Why we use it
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         We use this data to run your account, record and verify claims, keep the EXP ledger
         consistent, calculate leaderboards and decorations, show your public profile if you make it
         public, show in-app notifications, review repository submissions, prevent abuse, and satisfy
@@ -100,21 +110,25 @@ export default function PrivacyPage() {
         email address is never shown on public pages.
       </p>
 
-      <h2>Sharing</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Sharing
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         We do not sell data. Data is processed by the infrastructure providers that host the site,
         database, and worker, and by GitHub for sign-in. When you open a GitHub issue from MUGEN,
         you leave MUGEN and GitHub&apos;s own privacy policy applies.
       </p>
 
-      <h2>Export and deletion</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Export and deletion
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         Signed-in users can download a JSON copy of their stored data at{" "}
         <Link href="/settings/account">Account settings</Link>. The export includes profile fields,
         linked GitHub account identifiers (without tokens), claims, ledger events and totals,
         submissions, notifications, and decorations.
       </p>
-      <p>
+      <p data-reveal="rise" suppressHydrationWarning>
         Deleting your account immediately removes sessions, linked OAuth accounts, notifications,
         and owned and equipped decorations, and clears your name, email, avatar, and login. It also
         disables future sign-in. Claims, ledger entries, submissions, and audit rows are kept under
@@ -124,8 +138,10 @@ export default function PrivacyPage() {
         ages out of backups too.
       </p>
 
-      <h2>Cookies</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Cookies
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         Signed-in browsers store only the essential Auth.js cookies needed for session and sign-in
         (session, CSRF, callback URL, and short-lived OAuth state). They are HttpOnly where
         applicable, Secure in production, and SameSite=Lax. We use no advertising or analytics
@@ -133,19 +149,25 @@ export default function PrivacyPage() {
         visitor identifier in your browser.
       </p>
 
-      <h2>Children and changes</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Children and changes
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         MUGEN is intended for people who can use GitHub under GitHub&apos;s terms. If this policy
         changes materially, the updated text will be published here with a new effective date.
         Questions about your data can be raised through the project&apos;s public issue tracker.
       </p>
 
-      <h2>Terms</h2>
-      <p>
+      <h2 data-reveal="rise" suppressHydrationWarning>
+        Terms
+      </h2>
+      <p data-reveal="rise" suppressHydrationWarning>
         Use of MUGEN is also covered by the <Link href="/terms">Terms of use</Link>.
       </p>
 
-      <p className="settings-help">Effective date: 21 December 2026.</p>
+      <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
+        Effective date: 21 December 2026.
+      </p>
     </div>
   );
 }

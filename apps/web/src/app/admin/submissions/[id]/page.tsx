@@ -8,6 +8,7 @@ import { z } from "zod";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
 import { AdminSubmissionReviewActions } from "@/components/AdminSubmissionReviewActions";
+import { RevealWords } from "@/components/RevealWords";
 import { getDb } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { getReviewerActor } from "@/lib/reviewer-auth";
@@ -41,9 +42,15 @@ function DetailGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Recommendations</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Recommendations
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -182,10 +189,19 @@ export default async function AdminSubmissionDetailPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Recommendations</p>
-          <h1>{displayName}</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Recommendations
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text={displayName} />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">
             Signed in as {access.actor.login} ({access.actor.role})
           </span>
@@ -197,7 +213,7 @@ export default async function AdminSubmissionDetailPage({
 
       <AdminNav current="submissions" isAdmin={access.actor.role === "admin"} />
 
-      <p className="admin-toolbar">
+      <p className="admin-toolbar" data-reveal="rise" suppressHydrationWarning>
         <Link className="btn" href="/admin/submissions">
           ← Back to recommendations
         </Link>{" "}
@@ -234,7 +250,12 @@ export default async function AdminSubmissionDetailPage({
           <p className="claim-reason">Auto-reject reason: {autoRejectReason}</p>
         ) : null}
 
-        <section className="admin-card-section" aria-labelledby="submission-details-heading">
+        <section
+          className="admin-card-section"
+          aria-labelledby="submission-details-heading"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <h3 id="submission-details-heading">Submitted details</h3>
           <dl className="admin-meta">
             <dt>Project name</dt>
@@ -250,24 +271,44 @@ export default async function AdminSubmissionDetailPage({
           </dl>
         </section>
 
-        <section className="admin-card-section" aria-labelledby="submission-description-heading">
+        <section
+          className="admin-card-section"
+          aria-labelledby="submission-description-heading"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <h3 id="submission-description-heading">Description</h3>
           <p className="submission-pitch">{submission.pitch}</p>
         </section>
 
-        <section className="admin-card-section" aria-labelledby="submission-support-heading">
+        <section
+          className="admin-card-section"
+          aria-labelledby="submission-support-heading"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <h3 id="submission-support-heading">What you want from MUGEN</h3>
           <p className="submission-pitch">
             {submission.wantedSupport ?? "Not provided (legacy submission)."}
           </p>
         </section>
 
-        <section className="admin-card-section" aria-labelledby="submission-facts-heading">
+        <section
+          className="admin-card-section"
+          aria-labelledby="submission-facts-heading"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <h3 id="submission-facts-heading">Stored repository facts</h3>
           <SubmissionFacts submission={submission} />
         </section>
 
-        <section className="admin-card-section" aria-labelledby="submission-gates-heading">
+        <section
+          className="admin-card-section"
+          aria-labelledby="submission-gates-heading"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <h3 id="submission-gates-heading">Automated repository signals (advisory)</h3>
           <GateList gates={submission.gates} />
           {submission.checkedAt !== null ? (
@@ -276,7 +317,12 @@ export default async function AdminSubmissionDetailPage({
         </section>
 
         {submission.status !== "pending" ? (
-          <section className="admin-card-section" aria-labelledby="submission-decision-heading">
+          <section
+            className="admin-card-section"
+            aria-labelledby="submission-decision-heading"
+            data-reveal="rise"
+            suppressHydrationWarning
+          >
             <h3 id="submission-decision-heading">Recorded decision</h3>
             <dl className="admin-meta">
               <dt>Decision</dt>

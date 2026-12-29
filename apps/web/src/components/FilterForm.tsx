@@ -3,20 +3,26 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useTransition } from "react";
 
-const SEARCH_DEBOUNCE_MS = 320;
+const FILTER_DEBOUNCE_MS = 320;
 
 /**
  * Progressive-enhancement filter form: a plain GET form without JS; with JS it
  * intercepts submit/change and router.replace()s with startTransition, showing
  * an updating state (aria-busy) while navigating. Selects/checkboxes apply
- * immediately; search inputs debounce briefly so typing stays responsive.
- * Cursor params are dropped on filter changes (pagination starts over).
+ * immediately; search and number inputs debounce briefly so typing stays
+ * responsive. Cursor params are dropped on filter changes (pagination starts
+ * over). Every control auto-applies, so no separate Apply filters button is
+ * rendered.
  */
 export function FilterForm({
   action,
   children,
   className,
-}: Readonly<{ action: string; children: ReactNode; className?: string }>) {
+}: Readonly<{
+  action: string;
+  children: ReactNode;
+  className?: string;
+}>) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,7 +53,7 @@ export function FilterForm({
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
       submit(form);
-    }, SEARCH_DEBOUNCE_MS);
+    }, FILTER_DEBOUNCE_MS);
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -70,14 +76,19 @@ export function FilterForm({
 
   function onInput(event: FormEvent<HTMLFormElement>): void {
     const target = event.target as HTMLInputElement;
-    if (target.tagName === "INPUT" && target.type === "search") {
+    if (target.tagName === "INPUT" && ["search", "number"].includes(target.type)) {
       const form = formRef.current ?? event.currentTarget;
       scheduleSubmit(form);
     }
   }
 
   return (
-    <div className={className} aria-busy={pending || undefined}>
+    <div
+      className={className}
+      data-reveal="rise"
+      suppressHydrationWarning
+      aria-busy={pending || undefined}
+    >
       <form
         ref={formRef}
         action={action}
@@ -88,9 +99,6 @@ export function FilterForm({
         className="filter-form"
       >
         {children}
-        <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? "Applying…" : "Apply filters"}
-        </button>
       </form>
       <p
         className={pending ? "filter-pending is-visible" : "filter-pending"}

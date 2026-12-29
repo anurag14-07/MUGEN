@@ -3,32 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import { canvasPixelRatio } from "@/lib/net-field";
 import {
-  type BackgroundDot,
-  type CommitToken,
-  commitTokenAlpha,
-  constellationLines,
-  createBackgroundDots,
-  createCommitTokens,
-  PAPER_BACKGROUND,
-  PAPER_BG_CONSTELLATION_RGB,
-  PAPER_BG_DOT_COLORS,
-  PAPER_BG_TOKEN_PILL_RGB,
-  type PaperPoint,
-  stepBackgroundDot,
-  stepCommitToken,
-  tokenRgb,
+  type BackgroundStarfield,
+  constellationPulse,
+  createStarfield,
+  PAPER_BG_STARFIELD,
+  type PaperBackgroundPalette,
+  paperBackgroundPalette,
+  shootingStar,
+  starHaloScale,
+  starOpacity,
 } from "@/lib/paper-background";
+import { readDocumentTheme, subscribeTheme, type Theme } from "@/lib/theme";
 
-const TOKEN_TIME_STEP = 0.025;
+const FRAME_TIME_STEP = 1 / 60;
 
 /**
- * Decorative paper background rendered on every route: a dot grid that ripples
- * around the pointer, constellation lines between nearby dots and drifting git
- * commit/PR tokens.
+ * Decorative background rendered on every route: a metallic-blue star field
+ * with recognizable real constellations in both themes. Stars twinkle, halos
+ * breathe, constellation lines pulse and an occasional shooting star crosses
+ * the sky.
  *
  * The canvas is fixed behind the page chrome and ignores pointer events, so it
  * never blocks links or forms. With `prefers-reduced-motion: reduce` it draws a
- * single static frame and skips the animation and pointer listeners.
+ * single static frame and skips animation and pointer listeners.
  */
 export function PaperBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -52,13 +49,14 @@ export function PaperBackground() {
     const ctx: CanvasRenderingContext2D = context;
 
     const mouse: { x: number; y: number } = { x: 0, y: 0 };
-    let dots: BackgroundDot[] = [];
-    let tokens: CommitToken[] = [];
+    let starfield: BackgroundStarfield = { stars: [], constellations: [] };
     let width = 1;
     let height = 1;
     let ratio = 1;
     let time = 0;
     let frame = 0;
+    let theme: Theme = readDocumentTheme();
+    let palette: PaperBackgroundPalette = paperBackgroundPalette(theme);
 
     function resize(): void {
       width = Math.max(1, Math.round(window.innerWidth));
@@ -66,85 +64,109 @@ export function PaperBackground() {
       ratio = canvasPixelRatio(window.devicePixelRatio);
       canvasElement.width = Math.max(1, Math.round(width * ratio));
       canvasElement.height = Math.max(1, Math.round(height * ratio));
-      dots = createBackgroundDots(width, height);
-      tokens = createCommitTokens(width, height);
+      starfield = createStarfield(width, height);
     }
 
-    function draw(animateTokens: boolean): void {
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      time += TOKEN_TIME_STEP;
+    function drawConstellations(): void {
+      ctx.lineCap = "round";
+      for (const constellation of starfield.constellations) {
+        const alpha = constellationPulse(time, constellation.phase);
+        for (const edge of constellation.edges) {
+          const first = starfield.stars[constellation.stars[edge[0]] ?? -1];
+          const second = starfield.stars[constellation.stars[edge[1]] ?? -1];
+          if (first === undefined || second === undefined) continue;
 
-      const nearDots: PaperPoint[] = [];
-      for (const dot of dots) {
-        const next = stepBackgroundDot(dot, mouse, time);
-        dot.x = next.x;
-        dot.y = next.y;
-        if (next.highlighted) nearDots.push({ x: next.x, y: next.y });
+          ctx.lineWidth = PAPER_BG_STARFIELD.constellationLineWidth * 2.6;
+          ctx.strokeStyle = `rgba(${palette.constellationDeepRgb}, ${(alpha * 0.32).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(first.ox, first.oy);
+          ctx.lineTo(second.ox, second.oy);
+          ctx.stroke();
 
-        ctx.fillStyle = next.highlighted ? PAPER_BG_DOT_COLORS.active : PAPER_BG_DOT_COLORS.idle;
+          ctx.lineWidth = PAPER_BG_STARFIELD.constellationLineWidth;
+          ctx.strokeStyle = `rgba(${palette.constellationRgb}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(first.ox, first.oy);
+          ctx.lineTo(second.ox, second.oy);
+          ctx.stroke();
+
+          ctx.lineWidth = PAPER_BG_STARFIELD.constellationLineWidth * 0.55;
+          ctx.strokeStyle = `rgba(${palette.constellationGlowRgb}, ${(alpha * 0.3).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(first.ox, first.oy);
+          ctx.lineTo(second.ox, second.oy);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawStars(): void {
+      for (const star of starfield.stars) {
+        const alpha = starOpacity(star, time, mouse);
+        const rgb = star.accent ? palette.starAccentRgb : palette.starCoolRgb;
+        if (star.radius >= PAPER_BG_STARFIELD.anchorRadiusMin) {
+          const haloScale = starHaloScale(star, time);
+          ctx.fillStyle = `rgba(${palette.constellationGlowRgb}, ${(alpha * PAPER_BG_STARFIELD.haloAlpha * 1.4).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(star.ox, star.oy, star.radius * haloScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(${palette.constellationGlowRgb}, ${(alpha * 0.26).toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          const glint = star.radius * (2.2 + haloScale * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(star.ox - glint, star.oy);
+          ctx.lineTo(star.ox + glint, star.oy);
+          ctx.moveTo(star.ox, star.oy - glint);
+          ctx.lineTo(star.ox, star.oy + glint);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(
-          next.x,
-          next.y,
-          next.highlighted ? PAPER_BACKGROUND.dotActiveRadius : dot.r,
-          0,
-          Math.PI * 2,
-        );
+        ctx.arc(star.ox, star.oy, star.radius, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
 
-      if (nearDots.length > 1) {
-        ctx.lineWidth = PAPER_BACKGROUND.constellationWidth;
-        for (const line of constellationLines(nearDots)) {
-          ctx.strokeStyle = `rgba(${PAPER_BG_CONSTELLATION_RGB}, ${line.alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.moveTo(line.ax, line.ay);
-          ctx.lineTo(line.bx, line.by);
-          ctx.stroke();
-        }
+    function drawShootingStar(): void {
+      const streak = shootingStar(time, width, height);
+      if (streak === null) return;
+      const gradient = ctx.createLinearGradient(streak.ax, streak.ay, streak.bx, streak.by);
+      gradient.addColorStop(0, `rgba(${palette.shootingStarRgb}, 0)`);
+      gradient.addColorStop(
+        0.7,
+        `rgba(${palette.shootingStarRgb}, ${(streak.alpha * 0.45).toFixed(3)})`,
+      );
+      gradient.addColorStop(
+        1,
+        `rgba(${palette.constellationGlowRgb}, ${(streak.alpha * 0.95).toFixed(3)})`,
+      );
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(streak.ax, streak.ay);
+      ctx.lineTo(streak.bx, streak.by);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(${palette.constellationGlowRgb}, ${streak.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(streak.bx, streak.by, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw(animate: boolean): void {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      if (animate) {
+        time += FRAME_TIME_STEP;
+      } else {
+        time = 0;
       }
 
-      ctx.font = PAPER_BACKGROUND.tokenFont;
-      for (let index = 0; index < tokens.length; index += 1) {
-        let token = tokens[index];
-        if (token === undefined) continue;
-        if (animateTokens) {
-          token = stepCommitToken(token, width, height, time);
-          tokens[index] = token;
-        }
-
-        const alpha = commitTokenAlpha(token, mouse);
-        const rgb = tokenRgb(token.tone);
-        if (token.pill) {
-          const textWidth = ctx.measureText(token.text).width;
-          ctx.fillStyle = `rgba(${PAPER_BG_TOKEN_PILL_RGB}, ${(alpha * 0.65).toFixed(2)})`;
-          ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.3).toFixed(2)})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          if (typeof ctx.roundRect === "function") {
-            ctx.roundRect(
-              token.x - PAPER_BACKGROUND.tokenPillPaddingX,
-              token.y - PAPER_BACKGROUND.tokenPillTop,
-              textWidth + PAPER_BACKGROUND.tokenPillPaddingX * 2,
-              PAPER_BACKGROUND.tokenPillHeight,
-              PAPER_BACKGROUND.tokenPillRadius,
-            );
-          } else {
-            ctx.rect(
-              token.x - PAPER_BACKGROUND.tokenPillPaddingX,
-              token.y - PAPER_BACKGROUND.tokenPillTop,
-              textWidth + PAPER_BACKGROUND.tokenPillPaddingX * 2,
-              PAPER_BACKGROUND.tokenPillHeight,
-            );
-          }
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(2)})`;
-        ctx.fillText(token.text, token.x, token.y);
-      }
+      drawConstellations();
+      drawStars();
+      if (animate) drawShootingStar();
     }
 
     const queryMatchesReduced =
@@ -164,8 +186,16 @@ export function PaperBackground() {
         mouse.y = height * 0.5;
         draw(false);
       };
+      const unsubscribeTheme = subscribeTheme((nextTheme) => {
+        theme = nextTheme;
+        palette = paperBackgroundPalette(theme);
+        draw(false);
+      });
       window.addEventListener("resize", handleStaticResize, { passive: true });
-      return () => window.removeEventListener("resize", handleStaticResize);
+      return () => {
+        unsubscribeTheme();
+        window.removeEventListener("resize", handleStaticResize);
+      };
     }
 
     const handleMove = (event: MouseEvent): void => {
@@ -174,18 +204,22 @@ export function PaperBackground() {
     };
     const handleResize = (): void => {
       resize();
-      draw(true);
     };
     const tick = (): void => {
       draw(true);
       frame = window.requestAnimationFrame(tick);
     };
 
+    const unsubscribeTheme = subscribeTheme((nextTheme) => {
+      theme = nextTheme;
+      palette = paperBackgroundPalette(theme);
+    });
     window.addEventListener("mousemove", handleMove, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     frame = window.requestAnimationFrame(tick);
 
     return () => {
+      unsubscribeTheme();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("mousemove", handleMove);
       window.removeEventListener("resize", handleResize);

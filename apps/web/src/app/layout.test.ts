@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   connection: vi.fn(async () => undefined),
+  cookies: vi.fn(),
   getViewerSafe: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
 vi.mock("next/server", () => ({ connection: mocks.connection }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/projects" }));
 vi.mock("@/lib/viewer", () => ({ getViewerSafe: mocks.getViewerSafe }));
@@ -33,6 +35,8 @@ const page = createElement("p", null, "Page content");
 
 beforeEach(() => {
   mocks.connection.mockClear();
+  mocks.cookies.mockReset();
+  mocks.cookies.mockResolvedValue({ get: () => undefined });
   mocks.getViewerSafe.mockReset();
   // Keep the streamed viewer lookup pending so the layout shell renders
   // immediately with its pending fallback, as it would on a slow database.
@@ -79,10 +83,37 @@ describe("RootLayout", () => {
     expect(html.indexOf('class="page-enter"')).toBeLessThan(html.indexOf("Page content"));
   });
 
+  it("renders the footer without the removed giant sign-off and keeps markup CSP-safe", async () => {
+    const html = renderToString(await RootLayout({ children: page }));
+
+    expect(html).toContain("paper-footer-bottom");
+    expect(html).not.toContain("paper-footer-signature");
+    expect(html).not.toContain('data-reveal="footer-signature"');
+    expect(html).not.toContain('style="');
+  });
+
   it("does not render the admin footer shortcut while the viewer lookup is pending", async () => {
     const html = renderToString(await RootLayout({ children: page }));
 
     expect(html).not.toContain("Admin panel");
     expect(html).not.toContain('href="/admin"');
+  });
+
+  it("applies the saved theme cookie to <html> on the server", async () => {
+    mocks.cookies.mockResolvedValue({
+      get: (name: string) => (name === "mugen-theme" ? { value: "dark" } : undefined),
+    });
+    const html = renderToString(await RootLayout({ children: page }));
+
+    expect(html).toContain('data-theme="dark"');
+    expect(html).toContain("Switch to day mode");
+  });
+
+  it("omits data-theme and renders the night-mode toggle when no cookie is set", async () => {
+    const html = renderToString(await RootLayout({ children: page }));
+
+    expect(html).not.toContain("data-theme=");
+    expect(html).toContain('class="theme-toggle"');
+    expect(html).toContain("Switch to night mode");
   });
 });

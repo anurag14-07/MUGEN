@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JumpToMe } from "@/components/JumpToMe";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { TierBadge } from "@/components/TierBadge";
 import type { SearchParamsInput } from "@/lib/filters";
 import {
@@ -117,7 +118,7 @@ function LeaderboardTable({
   caption,
 }: Readonly<{ items: readonly LeaderboardEntry[]; caption: string }>) {
   return (
-    <div className="leaderboard-table-wrap">
+    <div className="leaderboard-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="leaderboard-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead>
@@ -177,11 +178,14 @@ export default async function LeaderboardPage({
   return (
     <div className="shell leaderboard-page">
       <header className="page-heading">
-        <p className="eyebrow">Gamification</p>
-        <h1>Leaderboard</h1>
-        <p className="lede">
-          Contributors ranked by EXP earned from merged pull requests. Ties break by who reached the
-          score first, then by GitHub login.
+        <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+          Gamification
+        </p>
+        <h1 data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Leaderboard" />
+        </h1>
+        <p className="lede" data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Contributors ranked by EXP earned from merged pull requests. Ties break by who reached the score first, then by GitHub login." />
         </p>
       </header>
 
@@ -199,7 +203,13 @@ export default async function LeaderboardPage({
       </nav>
 
       {activePeriod === "language" ? (
-        <form className="leaderboard-language-form" action="/leaderboard" method="get">
+        <form
+          className="leaderboard-language-form"
+          action="/leaderboard"
+          method="get"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <input type="hidden" name="period" value="language" />
           <label htmlFor="leaderboard-language">Primary language</label>
           <select
@@ -222,7 +232,9 @@ export default async function LeaderboardPage({
       ) : null}
 
       {activePeriod === "monthly" && queryParams.month !== undefined ? (
-        <p className="leaderboard-period-note mono">Showing {queryParams.month}</p>
+        <p className="leaderboard-period-note mono" data-reveal="rise" suppressHydrationWarning>
+          Showing {queryParams.month}
+        </p>
       ) : null}
 
       {invalidCursor ? (
@@ -231,7 +243,7 @@ export default async function LeaderboardPage({
         </div>
       ) : null}
 
-      <div className="leaderboard-toolbar">
+      <div className="leaderboard-toolbar" data-reveal="rise" suppressHydrationWarning>
         <JumpToMe
           period={queryParams.period}
           {...(queryParams.period === "monthly" && queryParams.month !== undefined
@@ -244,7 +256,7 @@ export default async function LeaderboardPage({
       </div>
 
       {page.items.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           {activePeriod === "language" && language === undefined ? (
             <p>No language leaderboards are available yet.</p>
           ) : (
@@ -267,7 +279,7 @@ export default async function LeaderboardPage({
         nextCursor={page.nextCursor}
       />
 
-      <p className="leaderboard-footnote">
+      <p className="leaderboard-footnote" data-reveal="rise" suppressHydrationWarning>
         Every total is the sum of the append-only EXP ledger. Learn how ratings become EXP on{" "}
         <Link href="/how-points-work">How EXP works</Link>.
       </p>

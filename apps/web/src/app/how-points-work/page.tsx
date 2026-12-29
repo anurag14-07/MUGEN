@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { RevealWords } from "@/components/RevealWords";
 import { readRulesMarkdown } from "@/lib/rules";
 import { canonicalUrl, pageTitle } from "@/lib/site";
 
@@ -37,7 +38,11 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
     const text = paragraph.join(" ").trim();
     paragraph = [];
     if (text.length > 0) {
-      blocks.push(<p key={`p-${blocks.length}`}>{renderInline(text, `p-${blocks.length}`)}</p>);
+      blocks.push(
+        <p key={`p-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
+          {renderInline(text, `p-${blocks.length}`)}
+        </p>,
+      );
     }
   }
 
@@ -46,7 +51,7 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
     const items = listItems;
     listItems = null;
     blocks.push(
-      <ul key={`ul-${blocks.length}`}>
+      <ul key={`ul-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
         {items.map((item, index) => {
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: static markdown list, never reordered; index disambiguates repeated item text
@@ -60,7 +65,11 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
   for (const line of lines) {
     if (line.startsWith("```")) {
       if (inFence) {
-        blocks.push(<pre key={`pre-${blocks.length}`}>{fenceLines.join("\n")}</pre>);
+        blocks.push(
+          <pre key={`pre-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
+            {fenceLines.join("\n")}
+          </pre>,
+        );
         fenceLines = [];
         inFence = false;
       } else {
@@ -83,7 +92,9 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
       flushParagraph();
       flushList();
       blocks.push(
-        <h2 key={`h2-${blocks.length}`}>{renderInline(line.slice(3), `h-${blocks.length}`)}</h2>,
+        <h2 key={`h2-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
+          {renderInline(line.slice(3), `h-${blocks.length}`)}
+        </h2>,
       );
       continue;
     }
@@ -91,14 +102,20 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
       flushParagraph();
       flushList();
       blocks.push(
-        <h3 key={`h3-${blocks.length}`}>{renderInline(line.slice(4), `h-${blocks.length}`)}</h3>,
+        <h3 key={`h3-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
+          {renderInline(line.slice(4), `h-${blocks.length}`)}
+        </h3>,
       );
       continue;
     }
     if (line.startsWith("|")) {
       flushParagraph();
       flushList();
-      blocks.push(<pre key={`table-${blocks.length}`}>{line}</pre>);
+      blocks.push(
+        <pre key={`table-${blocks.length}`} data-reveal="rise" suppressHydrationWarning>
+          {line}
+        </pre>,
+      );
       continue;
     }
     const listMatch = /^\s*(?:-|\d+\.)\s+(.*)$/.exec(line);
@@ -118,7 +135,11 @@ function RulesContent({ markdown }: Readonly<{ markdown: string }>) {
   flushParagraph();
   flushList();
   if (inFence && fenceLines.length > 0) {
-    blocks.push(<pre key="pre-final">{fenceLines.join("\n")}</pre>);
+    blocks.push(
+      <pre key="pre-final" data-reveal="rise" suppressHydrationWarning>
+        {fenceLines.join("\n")}
+      </pre>,
+    );
   }
   return <>{blocks}</>;
 }
@@ -127,7 +148,9 @@ export default async function HowPointsWorkPage() {
   const markdown = await readRulesMarkdown();
   return (
     <div className="shell prose">
-      <h1>How EXP works</h1>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="How EXP works" />
+      </h1>
       <RulesContent markdown={markdown} />
     </div>
   );

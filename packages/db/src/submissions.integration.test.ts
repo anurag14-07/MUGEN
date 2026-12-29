@@ -210,6 +210,21 @@ describe("createSubmission", () => {
     ).toBe("user_banned");
   });
 
+  it("stores a null project name when the field is omitted", async () => {
+    const user = await createUser(handle, { login: "OctoCat", email: "noname@example.com" });
+    const created = await createSubmission(handle.db, {
+      userId: user.id,
+      repoUrl: "https://github.com/OctoCat/No-Name",
+      pitch: PITCH,
+      wantedSupport: WANTED_SUPPORT,
+      now: NOW,
+    });
+    expect(created.kind).toBe("created");
+    if (created.kind !== "created") return;
+    expect(created.submission.projectName).toBeNull();
+    expect(created.submission.fullName).toBe("octocat/no-name");
+  });
+
   it("enforces 3 pending per user and 10 per rolling day", async () => {
     const user = await createUser(handle);
     for (let index = 0; index < 3; index += 1) {

@@ -12,7 +12,8 @@ import TermsPage from "./page";
 describe("TermsPage", () => {
   it("explains claims, EXP, submissions, acceptable use and data controls", () => {
     const html = renderToString(TermsPage()).replace(/<!-- -->/g, "");
-    expect(html).toContain("<h1>Terms of use</h1>");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Terms of use");
     expect(html).toContain("five active claims");
     expect(html).toContain("Claims and EXP");
     expect(html).toContain("no monetary value");

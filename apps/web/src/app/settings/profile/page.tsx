@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
+import { RevealWords } from "@/components/RevealWords";
 import { getClaimActor } from "@/lib/claim-auth";
 import { getDb } from "@/lib/db";
 import type { SearchParamsInput } from "@/lib/filters";
@@ -35,9 +36,15 @@ function SettingsGate({
 }>) {
   return (
     <div className="shell admin-gate">
-      <p className="eyebrow">Settings</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Settings
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -129,10 +136,14 @@ export default async function ProfileSettingsPage({
   return (
     <div className="shell settings-page">
       <header className="page-heading">
-        <p className="eyebrow">Settings</p>
-        <h1>Profile settings</h1>
-        <p className="lede">
-          Choose the frame and badges shown on your public profile, and decide who can see it.
+        <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+          Settings
+        </p>
+        <h1 data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Profile settings" />
+        </h1>
+        <p className="lede" data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Choose the frame and badges shown on your public profile, and decide who can see it." />
         </p>
       </header>
 
@@ -147,7 +158,12 @@ export default async function ProfileSettingsPage({
         </div>
       ) : null}
 
-      <section className="settings-preview" aria-label="Current equipment">
+      <section
+        className="settings-preview"
+        aria-label="Current equipment"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <p>
           <Link href={`/u/${encodeURIComponent(access.actor.login)}`}>
             View @{access.actor.login}
@@ -172,7 +188,9 @@ export default async function ProfileSettingsPage({
 
       <form action={updateProfileSettingsAction} className="settings-form">
         <section className="settings-section" aria-labelledby="settings-privacy-heading">
-          <h2 id="settings-privacy-heading">Privacy</h2>
+          <h2 id="settings-privacy-heading" data-reveal="rise" suppressHydrationWarning>
+            Privacy
+          </h2>
           <label className="settings-toggle">
             <input type="checkbox" name="profilePublic" defaultChecked={settings.profilePublic} />
             <span>
@@ -186,13 +204,15 @@ export default async function ProfileSettingsPage({
         </section>
 
         <section className="settings-section" aria-labelledby="settings-frame-heading">
-          <h2 id="settings-frame-heading">Equipped frame</h2>
+          <h2 id="settings-frame-heading" data-reveal="rise" suppressHydrationWarning>
+            Equipped frame
+          </h2>
           {frames.length === 0 ? (
-            <p className="settings-help">
+            <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
               No frames unlocked yet. Merge pull requests to earn decorations.
             </p>
           ) : (
-            <div className="settings-frame-field">
+            <div className="settings-frame-field" data-reveal="rise" suppressHydrationWarning>
               <label htmlFor="profile-frame-select">Avatar frame</label>
               <select
                 id="profile-frame-select"
@@ -211,16 +231,22 @@ export default async function ProfileSettingsPage({
         </section>
 
         <section className="settings-section" aria-labelledby="settings-badges-heading">
-          <h2 id="settings-badges-heading">Equipped badges</h2>
-          <p className="settings-help">
+          <h2 id="settings-badges-heading" data-reveal="rise" suppressHydrationWarning>
+            Equipped badges
+          </h2>
+          <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
             Pick up to {MAX_EQUIPPED_BADGES} badges to display on your profile.
           </p>
           {badges.length === 0 ? (
-            <p className="settings-help">
+            <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
               No badges unlocked yet. Merge pull requests to earn decorations.
             </p>
           ) : (
-            <fieldset className="settings-badge-fieldset">
+            <fieldset
+              className="settings-badge-fieldset"
+              data-reveal="rise"
+              suppressHydrationWarning
+            >
               <legend>Choose up to {MAX_EQUIPPED_BADGES} badges</legend>
               {badges.map((badge) => (
                 <label key={badge.key} className="decoration-option">
@@ -243,7 +269,7 @@ export default async function ProfileSettingsPage({
           )}
         </section>
 
-        <div className="settings-actions">
+        <div className="settings-actions" data-reveal="rise" suppressHydrationWarning>
           <button type="submit" className="btn btn-primary">
             Save profile settings
           </button>

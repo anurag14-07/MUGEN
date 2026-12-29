@@ -17,6 +17,7 @@ import { AdminFindRepos } from "@/components/AdminFindRepos";
 import { AdminNav } from "@/components/AdminNav";
 import { AdminReviewActions } from "@/components/AdminReviewActions";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { toAdminDiscoveryRequestSummary } from "@/lib/admin-discovery";
 import { getDb } from "@/lib/db";
@@ -165,9 +166,15 @@ function AdminGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -289,10 +296,14 @@ function ReviewCard({ repo }: Readonly<{ repo: RepoReviewRecord }>) {
 
 function AuditTable({ entries }: Readonly<{ entries: readonly RepoReviewAuditEntry[] }>) {
   if (entries.length === 0) {
-    return <p className="empty-state">No review actions recorded yet.</p>;
+    return (
+      <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+        No review actions recorded yet.
+      </p>
+    );
   }
   return (
-    <div className="admin-table-wrap">
+    <div className="admin-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="admin-audit">
         <caption>Most recent {entries.length} repository review actions (UTC).</caption>
         <thead>
@@ -375,10 +386,19 @@ export default async function AdminPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin</p>
-          <h1>Repository review</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Repository review" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -388,12 +408,17 @@ export default async function AdminPage({
 
       <AdminNav current="review" isAdmin />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Approve candidates to list and ingest them, dismiss submissions with a reason, or defer for
         a later review. Every decision is recorded in the audit trail.
       </p>
 
-      <section className="admin-discovery" aria-labelledby="admin-discovery-heading">
+      <section
+        className="admin-discovery"
+        aria-labelledby="admin-discovery-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-discovery-head">
           <div>
             <h2 id="admin-discovery-heading">Find repos</h2>
@@ -410,27 +435,32 @@ export default async function AdminPage({
         </div>
         {discovery !== null && discovery.items.length > 0 && discoveryCounts !== null ? (
           <>
-            <p className="admin-discovery-count">
+            <p className="admin-discovery-count" data-reveal="rise" suppressHydrationWarning>
               {`Showing all ${discovery.items.length} ${
                 discovery.items.length === 1 ? "candidate" : "candidates"
               } from the latest search — ${discoveryCounts.pending} pending · ${
                 discoveryCounts.approved
               } approved · ${discoveryCounts.dismissed} dismissed.`}
             </p>
-            <p className="admin-hint">
+            <p className="admin-hint" data-reveal="rise" suppressHydrationWarning>
               Approve or dismiss candidates here. Decided candidates stay in this list with their
               updated review state.
             </p>
             <ul className="admin-list admin-discovery-results" aria-label="Discovered repositories">
-              {discovery.items.map((item) => (
-                <li key={item.repo.id}>
+              {discovery.items.map((item, index) => (
+                <li
+                  key={item.repo.id}
+                  className={`reveal-delay-${index % 8}`}
+                  data-reveal="card"
+                  suppressHydrationWarning
+                >
                   <ReviewCard repo={item.repo} />
                 </li>
               ))}
             </ul>
           </>
         ) : discovery !== null && discovery.request.status === "completed" ? (
-          <p className="admin-hint">
+          <p className="admin-hint" data-reveal="rise" suppressHydrationWarning>
             No new repositories passed the quality gates and existing checks.
           </p>
         ) : null}
@@ -456,7 +486,7 @@ export default async function AdminPage({
       ) : null}
 
       {queue.page.items.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           <h2>
             {pendingDiscoveryExcluded ? "No other pending repositories" : "Nothing in this queue"}
           </h2>
@@ -473,8 +503,13 @@ export default async function AdminPage({
       ) : (
         <>
           <ul className="admin-list">
-            {queue.page.items.map((repo) => (
-              <li key={repo.id}>
+            {queue.page.items.map((repo, index) => (
+              <li
+                key={repo.id}
+                className={`reveal-delay-${index % 8}`}
+                data-reveal="card"
+                suppressHydrationWarning
+              >
                 <ReviewCard repo={repo} />
               </li>
             ))}
@@ -488,7 +523,9 @@ export default async function AdminPage({
       )}
 
       <section aria-labelledby="admin-audit-heading">
-        <h2 id="admin-audit-heading">Recent review audit</h2>
+        <h2 id="admin-audit-heading" data-reveal="rise" suppressHydrationWarning>
+          Recent review audit
+        </h2>
         <AuditTable entries={audit.items} />
       </section>
     </div>

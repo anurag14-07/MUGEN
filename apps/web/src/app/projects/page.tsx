@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FilterForm } from "@/components/FilterForm";
 import { ProjectsResults, ProjectsSkeleton } from "@/components/ProjectCatalog";
+import { RevealWords } from "@/components/RevealWords";
 import { getFacets } from "@/lib/data";
 import {
   parseRepoCatalogParams,
@@ -70,16 +71,26 @@ export default async function ProjectsPage({
       <section className="paper-explorer project-catalog" aria-labelledby="projects-heading">
         <div className="paper-explorer-head">
           <div className="paper-explorer-copy">
-            <span className="paper-eyebrow paper-eyebrow-accent">Repository catalog</span>
-            <h1 id="projects-heading" className="paper-section-title">
-              Find your next open-source project
+            <span
+              className="paper-eyebrow paper-eyebrow-accent"
+              data-reveal="rise"
+              suppressHydrationWarning
+            >
+              Repository catalog
+            </span>
+            <h1
+              id="projects-heading"
+              className="paper-section-title"
+              data-reveal="words"
+              suppressHydrationWarning
+            >
+              <RevealWords text="Find your next open-source project" />
             </h1>
-            <p className="paper-explorer-lede">
-              Search every hand-reviewed repository by language, topic, license, activity, and
-              beginner-friendly issues.
+            <p className="paper-explorer-lede" data-reveal="words" suppressHydrationWarning>
+              <RevealWords text="Search every hand-reviewed repository by language, topic, license, activity, and beginner-friendly issues." />
             </p>
           </div>
-          <div className="paper-explorer-head-meta">
+          <div className="paper-explorer-head-meta" data-reveal="rise" suppressHydrationWarning>
             <span className="paper-count-badge">{REPOS_PAGE_SIZE} repositories per page</span>
           </div>
         </div>
@@ -164,7 +175,12 @@ export default async function ProjectsPage({
         </FilterForm>
 
         {chips.length > 0 ? (
-          <section className="project-active-filters" aria-label="Active filters">
+          <section
+            className="project-active-filters"
+            aria-label="Active filters"
+            data-reveal="rise"
+            suppressHydrationWarning
+          >
             <span className="project-active-label mono">Active filters</span>
             <ul className="project-chip-row">
               {chips.map((chip) => (

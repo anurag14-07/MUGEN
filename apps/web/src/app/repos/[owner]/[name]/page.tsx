@@ -5,7 +5,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilterForm } from "@/components/FilterForm";
 import { IssueRow } from "@/components/IssueRow";
+import { MaintainerAvatars } from "@/components/MaintainerAvatars";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getRepoPage } from "@/lib/data";
 import { parseRepoIssuesParams, type SearchParamsInput } from "@/lib/filters";
 import { formatDate, formatNumber, relativeTime, repoAgeDays } from "@/lib/format";
@@ -15,12 +17,6 @@ interface RepoPageProps {
   readonly params: Promise<{ owner: string; name: string }>;
   readonly searchParams: Promise<SearchParamsInput>;
 }
-
-const SOURCE_NOTES: Readonly<Record<string, string>> = {
-  contributor: "Top contributor",
-  codeowners: "Listed in CODEOWNERS / MAINTAINERS",
-  submitter: "Repository submitter",
-};
 
 export async function generateMetadata({ params }: RepoPageProps): Promise<Metadata> {
   const { owner, name } = await params;
@@ -81,10 +77,16 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
       <p className="eyebrow">
         <Link href="/projects">← All projects</Link>
       </p>
-      <h1>{repo.fullName}</h1>
-      <p className="lede">{repo.summary ?? repo.description ?? "No curated summary yet."}</p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={repo.fullName} />
+      </h1>
+      <p className="lede" data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={repo.summary ?? repo.description ?? "No curated summary yet."} />
+      </p>
       {repo.description !== null && repo.summary !== null && repo.description !== repo.summary ? (
-        <p>{repo.description}</p>
+        <p data-reveal="rise" suppressHydrationWarning>
+          {repo.description}
+        </p>
       ) : null}
 
       {!repo.pointsEligible ? (
@@ -94,7 +96,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         </p>
       ) : null}
 
-      <dl className="facts-grid">
+      <dl className="facts-grid" data-reveal="rise" suppressHydrationWarning>
         <div>
           <dt>Language</dt>
           <dd>{repo.primaryLanguage ?? "—"}</dd>
@@ -130,7 +132,12 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
       </dl>
 
       {repo.topics.length > 0 ? (
-        <ul className="topic-list mono" aria-label="Topics">
+        <ul
+          className="topic-list mono"
+          aria-label="Topics"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           {repo.topics.map((topic, index) => {
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: server-rendered topic list, never reordered; index disambiguates repeated topics
@@ -142,7 +149,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         </ul>
       ) : null}
 
-      <p>
+      <p data-reveal="rise" suppressHydrationWarning>
         <a href={`https://github.com/${repo.fullName}`} target="_blank" rel="noreferrer">
           View on GitHub
         </a>
@@ -150,27 +157,12 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         {repo.isFork ? " · Fork" : ""}
       </p>
 
-      <section aria-labelledby="maintainers-heading">
+      <section aria-labelledby="maintainers-heading" data-reveal="rise" suppressHydrationWarning>
         <h2 id="maintainers-heading">Maintainers</h2>
-        {repo.maintainers.length === 0 ? (
-          <p>No maintainers recorded yet.</p>
-        ) : (
-          <ul className="maintainer-list">
-            {repo.maintainers.map((maintainer) => (
-              <li key={`${maintainer.source}-${maintainer.login}`}>
-                <a href={`https://github.com/${maintainer.login}`} target="_blank" rel="noreferrer">
-                  @{maintainer.login}
-                </a>
-                <span className="maintainer-source">
-                  {SOURCE_NOTES[maintainer.source] ?? maintainer.source}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <MaintainerAvatars maintainers={repo.maintainers} />
       </section>
 
-      <section aria-labelledby="beginner-heading">
+      <section aria-labelledby="beginner-heading" data-reveal="rise" suppressHydrationWarning>
         <h2 id="beginner-heading">Good for beginners</h2>
         <ul>
           <li>
@@ -188,7 +180,9 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
       </section>
 
       <section aria-labelledby="issues-heading">
-        <h2 id="issues-heading">Open issues</h2>
+        <h2 id="issues-heading" data-reveal="rise" suppressHydrationWarning>
+          Open issues
+        </h2>
         <FilterForm action={`/repos/${repo.owner}/${repo.name}`}>
           <label className="filter-field">
             Rating
@@ -222,7 +216,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         </FilterForm>
 
         {repo.issues.length === 0 ? (
-          <div className="empty-state">
+          <div className="empty-state" data-reveal="card" suppressHydrationWarning>
             <p>No open issues match those filters.</p>
             <p>
               <Link href={`/repos/${repo.owner}/${repo.name}`}>Clear filters</Link>
@@ -231,8 +225,13 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         ) : (
           <>
             <ul className="issue-list">
-              {repo.issues.map((issue) => (
-                <li key={issue.id}>
+              {repo.issues.map((issue, index) => (
+                <li
+                  key={issue.id}
+                  className={`reveal-delay-${index % 8}`}
+                  data-reveal="card"
+                  suppressHydrationWarning
+                >
                   <IssueRow issue={issue} pointsEligible={repo.pointsEligible} />
                 </li>
               ))}

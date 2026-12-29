@@ -9,11 +9,6 @@ vi.mock("next/link", () => ({
   },
 }));
 
-vi.mock("./WorkOnButton", () => ({
-  WorkOnButton: ({ issueId }: { issueId: string }) =>
-    createElement("a", { href: `/api/claims/start?issue=${issueId}` }, "Work on this"),
-}));
-
 import type { IssueData } from "../lib/data";
 import { IssueRow } from "./IssueRow";
 
@@ -43,26 +38,32 @@ const baseIssue: IssueData = {
 };
 
 describe("IssueRow", () => {
-  it("renders a keyboard/tap-accessible rating disclosure linked to its reasons", () => {
-    const html = renderToStaticMarkup(createElement(IssueRow, { issue: baseIssue }));
-
-    expect(html).toContain('<details class="rating-disclosure">');
-    expect(html).toContain(
-      '<summary class="chip rating-chip" aria-describedby="rating-reasons-issue-1">',
+  it("renders a whole-card dialog trigger without an inline Work on this action or rating disclosure", () => {
+    const html = renderToStaticMarkup(
+      createElement(IssueRow, { issue: baseIssue, showRepo: true }),
     );
+
+    expect(html).toContain('class="issue-row"');
+    expect(html).toContain('class="issue-row-open"');
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("octocat/hello-world");
+    expect(html).toContain("Fix the thing");
     expect(html).toContain("1300 rating · 130 EXP");
-    expect(html).toContain('id="rating-reasons-issue-1" class="rating-reasons"');
-    expect(html).toContain("Rating 1300 · 130 EXP · source: ai");
-    expect(html).toContain("Has tests");
-    expect(html).toContain("Touches core");
-    expect(html).not.toContain("medium ·");
+    expect(html).not.toContain("Work on this");
+    expect(html).not.toContain('data-testid="work-on"');
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("rating-reasons");
+    expect(html).not.toContain("View repo");
+    expect(html).not.toContain("issue-row-cue");
+    expect(html).not.toContain("Details");
   });
 
-  it("explains when no rating reasons were recorded", () => {
+  it("marks repos that are not eligible for EXP", () => {
     const html = renderToStaticMarkup(
-      createElement(IssueRow, { issue: { ...baseIssue, ratingReasons: [] } }),
+      createElement(IssueRow, { issue: baseIssue, pointsEligible: false }),
     );
 
-    expect(html).toContain("No rating explanation was recorded.");
+    expect(html).toContain("No EXP for this repo");
   });
 });

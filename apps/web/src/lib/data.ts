@@ -1,10 +1,12 @@
 import { MIN_REPO_AGE_DAYS, MIN_REPO_STARS } from "@osquest/core";
 import {
+  getOpenIssuePreviews,
   getRepoFilterOptions,
   getRepoWithIssues,
   type IssueListItem,
   listIssues,
   listRepos,
+  type OpenIssuePreview,
   type RepoFilterOptions,
   type RepoListItem,
 } from "@osquest/db";
@@ -24,6 +26,8 @@ export interface RepoCardData
   readonly githubCreatedAt: string | null;
   readonly listedAt: string | null;
   readonly lastSyncedAt: string | null;
+  /** Real open starter issue for the home showcase; absent when none is eligible. */
+  readonly openIssue?: OpenIssuePreview;
 }
 
 export interface IssueData
@@ -86,10 +90,18 @@ function toIssue(item: IssueListItem): IssueData {
 const fetchTrending = unstable_cache(
   async (limit: number) => {
     const page = await listRepos(getDb(), { limit });
-    return page.items.map(toRepoCard);
+    const cards = page.items.map(toRepoCard);
+    const previews = await getOpenIssuePreviews(
+      getDb(),
+      cards.map((card) => card.id),
+    );
+    return cards.map((card): RepoCardData => {
+      const openIssue = previews[card.id];
+      return openIssue === undefined ? card : { ...card, openIssue };
+    });
   },
   ["home-trending"],
-  { tags: ["home"], revalidate: 60 },
+  { tags: ["home", "issues"], revalidate: 60 },
 );
 
 export const getTrendingRepos = cache(async (limit = 12): Promise<RepoCardData[]> => {

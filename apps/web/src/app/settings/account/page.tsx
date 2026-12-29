@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
+import { RevealWords } from "@/components/RevealWords";
 import { ACCOUNT_DELETE_CONFIRMATION, accountActionErrorMessage } from "@/lib/account";
 import { getClaimActor } from "@/lib/claim-auth";
 import type { SearchParamsInput } from "@/lib/filters";
@@ -33,9 +34,15 @@ function AccountGate({
 }>) {
   return (
     <div className="shell admin-gate">
-      <p className="eyebrow">Account</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Account
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -85,11 +92,16 @@ export default async function AccountSettingsPage({
   return (
     <div className="shell settings-page">
       <header className="page-heading">
-        <p className="eyebrow">Account</p>
-        <h1>Account settings</h1>
-        <p className="lede">
-          Download a copy of the data MUGEN stores about @{access.actor.login}, or delete your
-          account. Browsing never requires an account.
+        <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+          Account
+        </p>
+        <h1 data-reveal="words" suppressHydrationWarning>
+          <RevealWords text="Account settings" />
+        </h1>
+        <p className="lede" data-reveal="words" suppressHydrationWarning>
+          <RevealWords
+            text={`Download a copy of the data MUGEN stores about @${access.actor.login}, or delete your account. Browsing never requires an account.`}
+          />
         </p>
       </header>
 
@@ -106,17 +118,19 @@ export default async function AccountSettingsPage({
       </nav>
 
       <section className="settings-section" aria-labelledby="account-export-heading">
-        <h2 id="account-export-heading">Export your data</h2>
-        <p>
+        <h2 id="account-export-heading" data-reveal="rise" suppressHydrationWarning>
+          Export your data
+        </h2>
+        <p data-reveal="rise" suppressHydrationWarning>
           Download a JSON file with everything stored about your account: profile details, linked
           GitHub account identifiers, claims, EXP ledger events and totals, repository submissions,
           in-app notifications, and owned or equipped decorations.
         </p>
-        <p className="settings-help">
+        <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
           The export excludes session identifiers and OAuth tokens (MUGEN never stores OAuth
           tokens). You can request up to five exports per hour.
         </p>
-        <p>
+        <p data-reveal="rise" suppressHydrationWarning>
           <a className="btn btn-primary" href="/api/account/export" download>
             Download JSON export
           </a>
@@ -124,18 +138,25 @@ export default async function AccountSettingsPage({
       </section>
 
       <section className="settings-section" aria-labelledby="account-delete-heading">
-        <h2 id="account-delete-heading">Delete your account</h2>
-        <p>
+        <h2 id="account-delete-heading" data-reveal="rise" suppressHydrationWarning>
+          Delete your account
+        </h2>
+        <p data-reveal="rise" suppressHydrationWarning>
           Deleting your account immediately signs you out everywhere, unlinks GitHub, and removes
           your profile details, email address, notifications, and owned and equipped decorations.
         </p>
-        <p className="settings-help">
+        <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
           Claims, EXP ledger events, submissions and audit history are kept under a pseudonymous
           tombstone (your numeric user ID and the name &quot;Deleted user&quot;) so the append-only
           EXP ledger and historical totals stay consistent. Nothing in the tombstone identifies you,
           and claims or submissions cannot be relinked to a new account.
         </p>
-        <form action={deleteAccountAction} className="settings-form">
+        <form
+          action={deleteAccountAction}
+          className="settings-form"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <div className="settings-section">
             <label htmlFor="account-delete-confirm">
               Type {ACCOUNT_DELETE_CONFIRMATION} to confirm deletion

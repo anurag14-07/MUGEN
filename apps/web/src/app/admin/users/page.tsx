@@ -6,6 +6,7 @@ import { z } from "zod";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import type { SearchParamsInput } from "@/lib/filters";
@@ -92,9 +93,15 @@ function UsersGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin users</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin users
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -113,7 +120,7 @@ function UserTable({
   actorId,
 }: Readonly<{ users: readonly AdminUserSummary[]; actorId: string }>) {
   return (
-    <div className="admin-table-wrap">
+    <div className="admin-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="admin-audit admin-user-table">
         <caption>
           {users.length} {users.length === 1 ? "account" : "accounts"} on this page, newest first.
@@ -217,10 +224,19 @@ export default async function AdminUsersPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin console</p>
-          <h1>Users &amp; sessions</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin console
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Users & sessions" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -230,12 +246,17 @@ export default async function AdminUsersPage({
 
       <AdminNav current="users" isAdmin />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Member accounts stored in Postgres. Session rows are counted without reading session tokens;
         OAuth access tokens are never stored.
       </p>
 
-      <section className="admin-panel" aria-labelledby="admin-user-search-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-user-search-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-user-search-heading">Find a member</h2>
           <span className="admin-panel-tag">GitHub login</span>
@@ -272,7 +293,12 @@ export default async function AdminUsersPage({
         </p>
       ) : null}
 
-      <section className="admin-panel" aria-labelledby="admin-user-results-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-user-results-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-user-results-heading">
             {params.q === undefined ? "All members" : `Matches for “${params.q}”`}
@@ -281,7 +307,7 @@ export default async function AdminUsersPage({
         </div>
 
         {result.items.length === 0 ? (
-          <div className="empty-state">
+          <div className="empty-state" data-reveal="card" suppressHydrationWarning>
             <h3>No accounts found</h3>
             <p>
               {params.q === undefined

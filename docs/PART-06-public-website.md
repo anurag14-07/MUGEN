@@ -31,8 +31,10 @@ PAGES
    text search (Postgres full-text over name/description/summary), keyset pagination, and an empty state.
 3. /repos/[owner]/[name]: summary, key facts, Maintainers section (titled "Maintainers", sourced from repo_maintainers with a note on where each came from),
    "Good for beginners" signals (response time if available, setup notes), then the list of open issues with filters (difficulty, label, sort by newest/most discussed).
-   Each issue row shows title, labels, difficulty chip, points, comment count and age. The primary action is a "Work on this" button.
-   In this part the button links to /api/claims/start?issue={id}, which returns 501 until part 07 ships. Build the button and loading/disabled states now.
+   Each issue row shows title, labels, rating chip, points, comment count and age. Clicking the whole issue card opens a
+   same-page detail dialog with the issue description, rating reasons, an "Assign issue" metallic-blue button, and an
+   "Open issue" button that opens the GitHub issue in a new tab. The Assign issue button links to
+   /api/claims/start?issue={id}, which returns 501 until part 07 ships. Build the button and loading/disabled states now.
 4. /issues: cross-repo issue explorer for users who do not know which project to pick: filters (difficulty, language, label, points range), keyset pagination.
 5. /about, /how-points-work (render docs/RULES.md content), /privacy (placeholder).
 6. SEO: metadata per page, canonical URLs, OpenGraph images (generated with next/og showing repo name, stars, language), sitemap.xml (repos and issues are listed
@@ -51,7 +53,7 @@ UI REQUIREMENTS
 
 TESTING
 - Unit tests for URL<->filter parsing. Playwright smoke tests: home renders seeded repos, filters change URL and results, repo page shows issues,
-  keyboard-only navigation reaches the "Work on this" button, and axe finds no critical violations.
+  keyboard-only navigation opens the issue detail dialog and reaches the "Assign issue" and "Open issue" actions, and axe finds no critical violations.
 - Lighthouse CI check in the workflow with the performance budget above (warn first, enforce later).
 
 ACCEPTANCE CRITERIA

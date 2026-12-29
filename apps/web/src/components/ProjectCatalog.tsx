@@ -20,50 +20,51 @@ function catalogQuery(params: RepoCatalogParams): Parameters<typeof getCatalogPa
   };
 }
 
-function ProjectCard({ repo }: Readonly<{ repo: RepoCardData }>) {
+function ProjectCard({ repo, index }: Readonly<{ repo: RepoCardData; index: number }>) {
   const href = repoDetailHref(repo.fullName);
   const summary = repo.summary ?? repo.description ?? "No curated summary yet.";
   return (
-    <article className="paper-repo-card">
-      <div className="paper-repo-head">
-        <Link className="paper-repo-name" href={href}>
-          {repo.fullName}
-        </Link>
-        <span className="paper-repo-lang">
-          <span
-            className={`paper-lang-dot ${languageColorClass(repo.primaryLanguage)}`}
-            aria-hidden="true"
-          />
-          {repo.primaryLanguage ?? "Unknown"}
-        </span>
-      </div>
-
-      <p className="paper-repo-summary">{summary}</p>
-
-      {repo.topics.length > 0 ? (
-        <ul className="paper-topic-row" aria-label="Topics">
-          {repo.topics.slice(0, 3).map((topic) => (
-            <li key={topic}>{topic}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      <div className="paper-repo-foot">
-        <span className="paper-repo-stats">
-          <span>
-            <span aria-hidden="true">★</span> {formatNumber(repo.stars)}
-            <span className="visually-hidden"> stars</span>
+    <div
+      className={`project-card-reveal reveal-delay-${index % 8}`}
+      data-reveal="card"
+      suppressHydrationWarning
+    >
+      <Link className="paper-repo-card" href={href}>
+        <div className="paper-repo-head">
+          <span className="paper-repo-name">{repo.fullName}</span>
+          <span className="paper-repo-lang">
+            <span
+              className={`paper-lang-dot ${languageColorClass(repo.primaryLanguage)}`}
+              aria-hidden="true"
+            />
+            {repo.primaryLanguage ?? "Unknown"}
           </span>
-          <span className={repo.beginnerIssueCount > 0 ? "paper-accent" : undefined}>
-            {repo.beginnerIssueCount} starter
+        </div>
+
+        <p className="paper-repo-summary">{summary}</p>
+
+        {repo.topics.length > 0 ? (
+          <ul className="paper-topic-row" aria-label="Topics">
+            {repo.topics.slice(0, 3).map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="paper-repo-foot">
+          <span className="paper-repo-stats">
+            <span>
+              <span aria-hidden="true">★</span> {formatNumber(repo.stars)}
+              <span className="visually-hidden"> stars</span>
+            </span>
+            <span className={repo.beginnerIssueCount > 0 ? "paper-accent" : undefined}>
+              {repo.beginnerIssueCount} starter
+            </span>
+            {repo.licenseSpdx !== null ? <span>{repo.licenseSpdx}</span> : null}
           </span>
-          {repo.licenseSpdx !== null ? <span>{repo.licenseSpdx}</span> : null}
-        </span>
-        <Link className="paper-repo-inspect" href={href}>
-          Inspect
-        </Link>
-      </div>
-    </article>
+        </div>
+      </Link>
+    </div>
   );
 }
 
@@ -99,7 +100,7 @@ export async function ProjectsResults({ params }: Readonly<{ params: RepoCatalog
 
   if (page.items.length === 0) {
     return (
-      <div className="paper-empty">
+      <div className="paper-empty" data-reveal="card" suppressHydrationWarning>
         <span className="paper-empty-mark" aria-hidden="true">
           ∅
         </span>
@@ -125,13 +126,13 @@ export async function ProjectsResults({ params }: Readonly<{ params: RepoCatalog
 
   return (
     <>
-      <p className="project-results-count mono">
+      <p className="project-results-count mono" data-reveal="rise" suppressHydrationWarning>
         Showing {page.items.length} {page.items.length === 1 ? "repository" : "repositories"}
         {page.nextCursor !== null ? " · more available" : ""}
       </p>
       <div className="paper-repo-grid">
-        {page.items.map((repo) => (
-          <ProjectCard key={repo.id} repo={repo} />
+        {page.items.map((repo, index) => (
+          <ProjectCard key={repo.id} repo={repo} index={index} />
         ))}
       </div>
       <Pagination

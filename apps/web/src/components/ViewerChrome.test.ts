@@ -12,6 +12,7 @@ vi.mock("next/link", () => ({
     return createElement("a", { href, ...rest }, children);
   },
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/projects" }));
 vi.mock("@/app/login/actions", () => ({
   signInWithGitHub: vi.fn(),
   signOutOfOsQuest: vi.fn(),
@@ -44,7 +45,8 @@ describe("ViewerSiteHeader", () => {
 
     expect(html).toContain('href="/admin"');
     expect(html).toContain('href="/dashboard"');
-    expect(html).toContain('href="/u/octocat"');
+    expect(html).not.toContain('href="/u/octocat"');
+    expect(html).not.toContain("View profile");
     expect(html).not.toContain('href="/claims"');
     expect(html).toContain('aria-label="Open notifications for octocat"');
     expect(html).not.toContain('aria-label="GitHub login"');
@@ -56,7 +58,8 @@ describe("ViewerSiteHeader", () => {
 
     expect(html).not.toContain('href="/admin"');
     expect(html).toContain('href="/dashboard"');
-    expect(html).toContain('href="/u/octocat"');
+    expect(html).not.toContain('href="/u/octocat"');
+    expect(html).not.toContain("View profile");
     expect(html).not.toContain('href="/claims"');
     expect(html).toContain('aria-label="Open notifications for octocat"');
   });
@@ -67,7 +70,8 @@ describe("ViewerSiteHeader", () => {
     expect(signedOut).toContain('aria-label="GitHub login"');
     expect(signedOut).toContain('href="/dashboard"');
     expect(signedOut).not.toContain('href="/claims"');
-    expect(signedOut).toContain('href="/login"');
+    expect(signedOut).not.toContain('href="/login"');
+    expect(signedOut).toContain("GitHub login");
     expect(signedOut).not.toContain("/login?callbackUrl=/dashboard");
 
     mocks.getViewerSafe.mockRejectedValueOnce(new Error("database unavailable"));

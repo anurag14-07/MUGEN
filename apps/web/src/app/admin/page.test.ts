@@ -136,6 +136,11 @@ describe("AdminOverviewPage", () => {
     expect(html).toContain("Review pipeline");
     expect(html).toContain("48");
     expect(html).toContain("345");
+    expect(html).toContain('class="admin-tool-reveal reveal-delay-0" data-reveal="card"');
+    expect(html.match(/class="admin-tool-reveal /g)).toHaveLength(10); // 4 KPIs + 6 tools
+    expect(html).toContain(
+      '<section class="admin-panel" aria-labelledby="admin-kpi-heading" data-reveal="rise"',
+    );
     expect(html).not.toContain("style=");
   });
 });

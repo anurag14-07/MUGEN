@@ -7,21 +7,24 @@ import { formatNumber, languageColorClass } from "@/lib/format";
 import {
   canvasPixelRatio,
   createNetField,
+  NET_CONSTELLATION_DISTANCE,
+  NET_CONSTELLATION_MIN_RADIUS,
   type NetField,
   type NetPointer,
   netCardOffsets,
-  netEdges,
+  netConstellationEdges,
+  netFieldPalette,
   pointerFromClient,
   stepNetField,
 } from "@/lib/net-field";
 import { repoDetailHref } from "@/lib/repo-explorer";
+import { readDocumentTheme, subscribeTheme } from "@/lib/theme";
 
 export interface NetFieldStageProps {
   readonly repos: readonly RepoCardData[];
   readonly children?: ReactNode;
 }
 
-const EDGE_DISTANCE = 150;
 const POINTER_HIGHLIGHT = 190;
 const MAX_CARDS = 6;
 const MIN_NODES = 24;
@@ -34,11 +37,12 @@ function nodeCount(width: number, height: number): number {
 }
 
 /**
- * Cursor-reactive network stage for the home hero. A lightweight canvas draws
- * nodes and connecting edges that swirl around the pointer; real repository
- * cards (server-rendered links) ride the same displacement field via CSSOM
- * custom properties. With `prefers-reduced-motion` the net renders once,
- * statically, and no pointer or animation listeners are attached.
+ * Cursor-reactive constellation stage for the home hero. A lightweight canvas
+ * draws bright anchor stars with sparse constellation lines and quieter field
+ * stars that swirl around the pointer; real repository cards (server-rendered
+ * links) ride the same displacement field via CSSOM custom properties. With
+ * `prefers-reduced-motion` the sky renders once, statically, and no pointer or
+ * animation listeners are attached.
  */
 export function NetFieldStage({ repos, children }: NetFieldStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -74,6 +78,7 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
     let frame = 0;
     let last = 0;
     let cardCount = cards.length;
+    let palette = netFieldPalette(readDocumentTheme());
 
     function applyCardOffsets(current: NetField): void {
       const offsets = netCardOffsets(current, cardCount);
@@ -100,15 +105,22 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const edges = netEdges(current, EDGE_DISTANCE);
+      const edges = netConstellationEdges(
+        current,
+        NET_CONSTELLATION_DISTANCE,
+        NET_CONSTELLATION_MIN_RADIUS,
+      );
       ctx.lineWidth = 1;
+      ctx.lineCap = "round";
       for (const edge of edges) {
         const first = current.points[edge[0]];
         const second = current.points[edge[1]];
         if (first === undefined || second === undefined) continue;
         const distance = Math.hypot(first.x - second.x, first.y - second.y);
-        const alpha = Math.max(0, 1 - distance / EDGE_DISTANCE) * 0.24;
-        ctx.strokeStyle = `rgba(24, 24, 27, ${alpha.toFixed(3)})`;
+        const pulse = 0.72 + 0.28 * Math.sin(current.timeMs * 0.0016 + (edge[0] + edge[1]) * 0.7);
+        const alpha =
+          Math.max(0, 1 - distance / NET_CONSTELLATION_DISTANCE) * palette.edgeAlpha * 0.9 * pulse;
+        ctx.strokeStyle = `rgba(${palette.edgeRgb}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(first.x, first.y);
         ctx.lineTo(second.x, second.y);
@@ -121,29 +133,41 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       const py = pointerActive && pointer !== null ? pointer.y * height : 0;
 
       for (const point of current.points) {
-        let color = "rgba(24, 24, 27, 0.44)";
+        const anchor = point.radius >= NET_CONSTELLATION_MIN_RADIUS;
+        const accent = anchor && point.id % 3 === 0;
+        const twinkle = 0.78 + 0.22 * Math.sin(current.timeMs * 0.0018 + point.phase);
+        const breathe = 0.5 + 0.5 * Math.sin(current.timeMs * 0.0022 + point.phase * 1.3);
+        let rgb = accent ? palette.hoverRgb : palette.nodeRgb;
+        let alpha = palette.nodeAlpha * (anchor ? Math.min(1, twinkle + 0.12) : twinkle * 0.82);
+        let radius = anchor ? point.radius * 0.95 : point.radius * 0.78;
         if (pointerActive) {
           const distance = Math.hypot(point.x - px, point.y - py);
           if (distance < POINTER_HIGHLIGHT) {
             const strength = 1 - distance / POINTER_HIGHLIGHT;
-            color = `rgba(194, 65, 12, ${(0.32 + strength * 0.55).toFixed(3)})`;
+            rgb = palette.hoverRgb;
+            alpha = palette.hoverAlpha + strength * 0.55;
+            radius = Math.max(radius, point.radius);
           }
         }
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, point.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+        if (anchor) {
+          ctx.fillStyle = `rgba(${rgb}, ${(alpha * (0.1 + breathe * 0.05)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, radius * (3.1 + breathe * 0.7), 0, Math.PI * 2);
+          ctx.fill();
 
-      if (pointerActive) {
-        ctx.strokeStyle = "rgba(229, 77, 9, 0.32)";
-        ctx.lineWidth = 1;
+          ctx.strokeStyle = `rgba(${palette.edgeRgb}, ${(alpha * 0.24).toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          const glint = radius * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(point.x - glint, point.y);
+          ctx.lineTo(point.x + glint, point.y);
+          ctx.moveTo(point.x, point.y - glint);
+          ctx.lineTo(point.x, point.y + glint);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(px, py, 18, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = "rgba(229, 77, 9, 0.82)";
-        ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -176,6 +200,11 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
     observer?.observe(stageElement);
     window.addEventListener("resize", resize);
 
+    const unsubscribeTheme = subscribeTheme((theme) => {
+      palette = netFieldPalette(theme);
+      if (field !== null) draw(field);
+    });
+
     const queryMatchesReduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -183,6 +212,7 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       resetCardOffsets();
       if (field !== null) draw(field);
       return () => {
+        unsubscribeTheme();
         observer?.disconnect();
         window.removeEventListener("resize", resize);
       };
@@ -220,6 +250,7 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
     frame = window.requestAnimationFrame(tick);
 
     return () => {
+      unsubscribeTheme();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerleave", clearPointer);
@@ -235,7 +266,6 @@ export function NetFieldStage({ repos, children }: NetFieldStageProps) {
       <div aria-hidden="true">
         <canvas className="home-net-canvas" ref={canvasRef} />
       </div>
-      <div className="home-net-vignette" aria-hidden="true" />
       <ul className="home-net-cards" aria-label="Featured repositories">
         {cards.map((repo, index) => (
           <li

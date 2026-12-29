@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
  * Claim flow E2E with mocked GitHub OAuth.
@@ -63,53 +63,54 @@ async function mockGitHubBrowserRoutes(page: Page): Promise<void> {
   });
 }
 
-test("signed-out Work on this goes through login, records the claim, then redirects to GitHub", async ({
+test("signed-out Assign issue goes through login, records the claim, then redirects to GitHub", async ({
   page,
 }) => {
   await mockGitHubBrowserRoutes(page);
   await page.goto("/issues");
 
-  const workLinks = page.locator('a[data-testid="work-on"]');
-  const linkCount = await workLinks.count();
-  if (linkCount === 0) {
+  const triggers = page.locator(".issue-row-open");
+  const triggerCount = await triggers.count();
+  if (triggerCount === 0) {
     test.skip(true, "No claimable issue with points in the seeded database.");
     return;
   }
 
   // Pick an issue without a seeded merged/rejected claim for this identity so
-  // the test stays repeatable across runs against the same dev database.
-  let workLink = workLinks.first();
+  // the test stays repeatable across runs against the same dev database. The
+  // claim CTA lives in each issue's detail dialog, so open cards one at a time.
+  let workLink: Locator | null = null;
   let href: string | null = null;
-  for (let index = 0; index < linkCount; index += 1) {
-    const candidate = workLinks.nth(index);
-    const candidateHref = await candidate.getAttribute("href");
-    const candidateIssueId = candidateHref
-      ? new URL(candidateHref, "http://127.0.0.1").searchParams.get("issue")
-      : null;
-    if (candidateIssueId !== null && !FINISHED_CLAIM_ISSUES.has(candidateIssueId)) {
-      workLink = candidate;
-      href = candidateHref;
-      break;
+  for (let index = 0; index < triggerCount; index += 1) {
+    await triggers.nth(index).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const candidate = dialog.locator('a[data-testid="work-on"]');
+    if ((await candidate.count()) > 0) {
+      const candidateHref = await candidate.getAttribute("href");
+      const candidateIssueId = candidateHref
+        ? new URL(candidateHref, "http://127.0.0.1").searchParams.get("issue")
+        : null;
+      if (candidateIssueId !== null && !FINISHED_CLAIM_ISSUES.has(candidateIssueId)) {
+        workLink = candidate;
+        href = candidateHref;
+        break;
+      }
     }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   }
-  if (href === null) {
+  if (workLink === null || href === null) {
     test.skip(true, "No repeatable claimable issue on the first issues page.");
     return;
   }
 
   expect(href).toMatch(/^\/api\/claims\/start\?issue=[0-9a-f-]{36}$/);
-  const issueId = new URL(href, "http://127.0.0.1").searchParams.get("issue");
-  expect(issueId).not.toBeNull();
 
-  // Signed-out click lands on the login interstitial preserving intent.
+  // Signed-out click starts GitHub OAuth immediately (via /login auto-start),
+  // preserving intent in the validated callbackUrl. The mocked authorize ->
+  // Auth.js callback -> /api/claims/start?issue=<id> chain lands on the issue.
   await workLink.click();
-  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
-  const expectedCallback = `/api/claims/start?issue=${issueId}`;
-  await expect(page.locator('input[name="callbackUrl"]')).toHaveValue(expectedCallback);
-  await expect(page.getByRole("heading", { name: "Sign in to MUGEN" })).toBeVisible();
-
-  // Continue with GitHub: mocked authorize -> Auth.js callback -> start -> GitHub issue.
-  await page.getByRole("button", { name: "Continue with GitHub" }).click();
   await expect(page).toHaveURL(/^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/);
   const finalUrl = new URL(page.url());
   expect(finalUrl.pathname).toMatch(/^\/[^/]+\/[^/]+\/issues\/[1-9][0-9]*$/);
@@ -128,6 +129,7 @@ test("signed-out Work on this goes through login, records the claim, then redire
 });
 
 test("open redirect attempts through callbackUrl are rejected", async ({ page }) => {
+  await mockGitHubBrowserRoutes(page);
   const attempts = [
     "https://evil.example/steal",
     "//evil.example/steal",
@@ -138,9 +140,9 @@ test("open redirect attempts through callbackUrl are rejected", async ({ page })
   ];
   for (const attempt of attempts) {
     await page.goto(`/login?callbackUrl=${encodeURIComponent(attempt)}`);
-    await expect(page.locator('input[name="callbackUrl"]')).toHaveValue("/dashboard");
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/dashboard$/);
   }
 
   await page.goto(`/login?callbackUrl=${encodeURIComponent("/dashboard?status=active")}`);
-  await expect(page.locator('input[name="callbackUrl"]')).toHaveValue("/dashboard?status=active");
+  await expect(page).toHaveURL(/\/dashboard\?status=active$/);
 });

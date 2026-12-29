@@ -21,7 +21,6 @@ const DESCRIPTION =
 
 function body(overrides: Record<string, unknown> = {}) {
   return {
-    projectName: "  Starter Kit  ",
     repoUrl: "  https://github.com/OctoCat/Starter-Kit/  ",
     description: `  ${DESCRIPTION}  `,
     wantedSupport: "  Help reviewing starter issues and documentation.  ",
@@ -34,8 +33,20 @@ beforeEach(() => {
 });
 
 describe("parseSubmissionRequest", () => {
-  it("normalizes the URL and maps the description to the stored pitch", () => {
+  it("normalizes the URL and maps the description to the stored pitch without a project name", () => {
     expect(parseSubmissionRequest(body())).toEqual({
+      ok: true,
+      action: {
+        projectName: null,
+        repoUrl: "https://github.com/octocat/starter-kit",
+        pitch: DESCRIPTION,
+        wantedSupport: "Help reviewing starter issues and documentation.",
+      },
+    });
+  });
+
+  it("still accepts and normalizes a legacy project name when supplied", () => {
+    expect(parseSubmissionRequest(body({ projectName: "  Starter Kit  " }))).toEqual({
       ok: true,
       action: {
         projectName: "Starter Kit",
@@ -62,7 +73,7 @@ describe("parseSubmissionRequest", () => {
     });
   });
 
-  it("validates the project name, GitHub link, description and support request", () => {
+  it("validates the legacy project name, GitHub link, description and support request", () => {
     for (const projectName of ["", "a", "x".repeat(81)]) {
       expect(parseSubmissionRequest(body({ projectName }))).toMatchObject({
         ok: false,
@@ -103,7 +114,7 @@ describe("parseSubmissionRequest", () => {
 
 describe("executeSubmissionAction", () => {
   const action: SubmissionAction = {
-    projectName: "Starter Kit",
+    projectName: null,
     repoUrl: "https://github.com/octocat/starter-kit",
     pitch: DESCRIPTION,
     wantedSupport: "Help reviewing starter issues and documentation.",

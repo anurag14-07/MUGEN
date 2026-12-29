@@ -4,6 +4,7 @@ import type { DatabaseHandle } from "./client";
 import {
   getLeaderboard,
   getLeaderboardPosition,
+  getOpenIssuePreviews,
   getRepoFilterOptions,
   getRepoWithIssues,
   getUserTotals,
@@ -249,6 +250,46 @@ describe("listIssues and getRepoWithIssues", () => {
     expect(bypassed.items.map((item) => item.id).sort()).toEqual(
       [openLow.id, closedHigh.id].sort(),
     );
+  });
+
+  it("previews the lowest-rated eligible open issue per repo in one call", async () => {
+    const first = await createRepo(handle);
+    const second = await createRepo(handle);
+    const hidden = await createRepo(handle, { status: "hidden", listedAt: null });
+    const easy = await createIssue(handle, first.id, {
+      rating: 600,
+      points: 60,
+      title: "Fix a typo",
+      labels: ["good first issue"],
+    });
+    await createIssue(handle, first.id, { rating: 1500, points: 150 });
+    await createIssue(handle, first.id, { state: "closed", rating: 500, points: 50 });
+    await createIssue(handle, first.id, {
+      ratingState: "manual_review",
+      rating: 550,
+      points: 55,
+    });
+    await createIssue(handle, second.id, {
+      rating: 700,
+      points: 70,
+      title: "Add a test",
+      ratingState: "pending",
+      createdAt: new Date(Date.now() - 25 * 3600_000),
+    });
+    await createIssue(handle, hidden.id, { rating: 600, points: 60 });
+
+    const previews = await getOpenIssuePreviews(handle.db, [first.id, second.id, hidden.id]);
+    expect(previews[first.id]).toEqual({
+      id: easy.id,
+      number: easy.number,
+      title: "Fix a typo",
+      rating: 600,
+      points: 60,
+      labels: ["good first issue"],
+    });
+    expect(previews[second.id]).toMatchObject({ title: "Add a test", rating: 700 });
+    expect(previews[hidden.id]).toBeUndefined();
+    expect(await getOpenIssuePreviews(handle.db, [])).toEqual({});
   });
 
   it("gates public issues by rating_state and the strict 24h provisional grace", async () => {

@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { RevealWords } from "@/components/RevealWords";
 
 export default function NotFound() {
   return (
     <div className="shell">
-      <h1>Not found</h1>
-      <p className="lede">That page or repository is not listed.</p>
-      <p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="Not found" />
+      </h1>
+      <p className="lede" data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="That page or repository is not listed." />
+      </p>
+      <p data-reveal="rise" suppressHydrationWarning>
         <Link href="/projects">Browse projects</Link> · <Link href="/">Go home</Link>
       </p>
     </div>

@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
@@ -36,9 +37,15 @@ function OverviewGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin console</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin console
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -90,18 +97,22 @@ function buildKpis(
 function KpiGrid({ cards }: Readonly<{ cards: readonly KpiCard[] }>) {
   return (
     <div className="admin-kpi-grid">
-      {cards.map((card) => (
-        <article
+      {cards.map((card, index) => (
+        <div
           key={card.key}
-          className={card.live === true ? "admin-kpi admin-kpi-live" : "admin-kpi"}
+          className={`admin-tool-reveal reveal-delay-${index % 8}`}
+          data-reveal="card"
+          suppressHydrationWarning
         >
-          <p className="admin-kpi-label">
-            {card.live === true ? <span className="admin-live-dot" aria-hidden="true" /> : null}
-            {card.label}
-          </p>
-          <p className="admin-kpi-value">{card.value}</p>
-          <p className="admin-kpi-hint">{card.hint}</p>
-        </article>
+          <article className={card.live === true ? "admin-kpi admin-kpi-live" : "admin-kpi"}>
+            <p className="admin-kpi-label">
+              {card.live === true ? <span className="admin-live-dot" aria-hidden="true" /> : null}
+              {card.label}
+            </p>
+            <p className="admin-kpi-value">{card.value}</p>
+            <p className="admin-kpi-hint">{card.hint}</p>
+          </article>
+        </div>
       ))}
     </div>
   );
@@ -162,15 +173,22 @@ function buildTools(
 function ToolBoxes({ tools }: Readonly<{ tools: readonly ToolBox[] }>) {
   return (
     <div className="admin-tool-grid">
-      {tools.map((tool) => (
-        <Link key={tool.href} href={tool.href} className="admin-tool">
-          <span className="admin-tool-kicker">{tool.kicker}</span>
-          <strong className="admin-tool-title">{tool.title}</strong>
-          <span className="admin-tool-body">{tool.body}</span>
-          <span className="admin-tool-arrow" aria-hidden="true">
-            Open →
-          </span>
-        </Link>
+      {tools.map((tool, index) => (
+        <div
+          key={tool.href}
+          className={`admin-tool-reveal reveal-delay-${index % 8}`}
+          data-reveal="card"
+          suppressHydrationWarning
+        >
+          <Link href={tool.href} className="admin-tool">
+            <span className="admin-tool-kicker">{tool.kicker}</span>
+            <strong className="admin-tool-title">{tool.title}</strong>
+            <span className="admin-tool-body">{tool.body}</span>
+            <span className="admin-tool-arrow" aria-hidden="true">
+              Open →
+            </span>
+          </Link>
+        </div>
       ))}
     </div>
   );
@@ -221,10 +239,19 @@ export default async function AdminOverviewPage() {
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin console</p>
-          <h1>Overview</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin console
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Overview" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -234,12 +261,17 @@ export default async function AdminOverviewPage() {
 
       <AdminNav current="overview" isAdmin />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Live signals from Postgres plus shortcuts to every console tool. Metrics are first-party and
         privacy-friendly; no GitHub calls are made while you browse.
       </p>
 
-      <section className="admin-panel" aria-labelledby="admin-kpi-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-kpi-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-kpi-heading">Signals</h2>
           <span className="admin-panel-tag">last 24 hours</span>
@@ -247,7 +279,12 @@ export default async function AdminOverviewPage() {
         <KpiGrid cards={kpis} />
       </section>
 
-      <section className="admin-panel" aria-labelledby="admin-tools-heading">
+      <section
+        className="admin-panel"
+        aria-labelledby="admin-tools-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-tools-heading">Tool boxes</h2>
           <span className="admin-panel-tag">console</span>
@@ -255,7 +292,12 @@ export default async function AdminOverviewPage() {
         <ToolBoxes tools={tools} />
       </section>
 
-      <section className="admin-panel admin-summary" aria-labelledby="admin-pipeline-heading">
+      <section
+        className="admin-panel admin-summary"
+        aria-labelledby="admin-pipeline-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <div className="admin-panel-head">
           <h2 id="admin-pipeline-heading">Review pipeline</h2>
           <span className="admin-panel-tag">all time</span>

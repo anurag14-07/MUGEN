@@ -15,21 +15,20 @@ test("catalog operators filter by language via URL", async ({ page }) => {
   await expect(cards.first()).toContainText("TypeScript");
 });
 
-test("repo page shows issues and keyboard reaches Work on this", async ({ page }) => {
+test("repo page shows issues and keyboard opens the issue details dialog", async ({ page }) => {
   // Seeded repo 2 always has open issues; the home page order is deterministic
   // but ties in trending score can surface a repo with no open issues first.
   await page.goto("/repos/seed-org-2/seed-repo-02");
   await expect(page.getByRole("heading", { name: /Maintainers/ })).toBeVisible();
-  const workButton = page.getByTestId("work-on").first();
-  await expect(workButton).toBeVisible();
+  await expect(page.getByTestId("work-on")).toHaveCount(0);
 
-  // Keyboard-only: Tab from the top until the button is focused.
+  // Keyboard-only: Tab from the top until an issue card trigger is focused.
   await page.keyboard.press("Tab");
   let focused = false;
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const tagged = await page.evaluate(() => {
       const el = document.activeElement;
-      return el?.getAttribute("data-testid") === "work-on";
+      return el instanceof HTMLElement && el.classList.contains("issue-row-open");
     });
     if (tagged) {
       focused = true;
@@ -38,6 +37,23 @@ test("repo page shows issues and keyboard reaches Work on this", async ({ page }
     await page.keyboard.press("Tab");
   }
   expect(focused).toBe(true);
+
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("work-on")).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Open issue" })).toHaveAttribute(
+    "href",
+    /^https:\/\/github\.com\/.+\/issues\/\d+$/,
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  const focusReturned = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el instanceof HTMLElement && el.classList.contains("issue-row-open");
+  });
+  expect(focusReturned).toBe(true);
 });
 
 test("home switcher toggles REPOS and OVERVIEW and the dock is present", async ({ page }) => {

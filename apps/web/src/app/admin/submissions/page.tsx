@@ -14,6 +14,7 @@ import { z } from "zod";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getDb } from "@/lib/db";
 import type { SearchParamsInput } from "@/lib/filters";
 import { getReviewerActor } from "@/lib/reviewer-auth";
@@ -100,9 +101,15 @@ function AdminSubmissionGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -244,10 +251,19 @@ export default async function AdminSubmissionsPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin</p>
-          <h1>Recommendations</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Recommendations" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">
             Signed in as {access.actor.login} ({access.actor.role})
           </span>
@@ -259,7 +275,7 @@ export default async function AdminSubmissionsPage({
 
       <AdminNav current="submissions" isAdmin={access.actor.role === "admin"} />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Oldest recommendations appear first. Every submission is checked automatically before it
         reaches this queue. Advisory repository signals warn you, but every decision needs a message
         that reaches the owner&apos;s in-app inbox.
@@ -279,7 +295,7 @@ export default async function AdminSubmissionsPage({
       </nav>
 
       {counts.autoRejected > 0 ? (
-        <p className="admin-hint">
+        <p className="admin-hint" data-reveal="rise" suppressHydrationWarning>
           {counts.autoRejected} of {counts.rejected} rejected submissions were auto-rejected by the
           automated repository check.
         </p>
@@ -292,7 +308,7 @@ export default async function AdminSubmissionsPage({
       ) : null}
 
       {queue.page.items.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           <h2>Nothing in this queue</h2>
           <p>
             {params.status === "pending"
@@ -305,8 +321,13 @@ export default async function AdminSubmissionsPage({
       ) : (
         <>
           <ul className="admin-list">
-            {queue.page.items.map((submission) => (
-              <li key={submission.id}>
+            {queue.page.items.map((submission, index) => (
+              <li
+                key={submission.id}
+                className={`reveal-delay-${index % 8}`}
+                data-reveal="card"
+                suppressHydrationWarning
+              >
                 <QueueCard submission={submission} />
               </li>
             ))}

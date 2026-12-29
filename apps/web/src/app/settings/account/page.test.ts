@@ -64,7 +64,8 @@ describe("AccountSettingsPage", () => {
 
   it("renders export and deletion controls for the signed-in owner", async () => {
     const html = await renderPage();
-    expect(html).toContain("Account settings");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Account settings");
     expect(html).toContain("@octocat");
     expect(html).toContain('href="/api/account/export"');
     expect(html).toContain("Download JSON export");

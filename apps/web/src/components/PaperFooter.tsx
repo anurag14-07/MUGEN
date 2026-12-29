@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { signInWithGitHub } from "@/app/login/actions";
 
 export interface PaperFooterProps {
   readonly showAdminPanel?: boolean;
@@ -24,10 +25,9 @@ const RESOURCE_LINKS = [
 ] as const;
 
 const ACCOUNT_LINKS = [
-  { href: "/login", label: "Sign in with GitHub" },
   { href: "/settings/profile", label: "Profile settings" },
   { href: "/settings/account", label: "Account settings" },
-  { href: "/my/submissions", label: "My submissions" },
+  { href: "/my-repo#track-your-projects", label: "Track your projects" },
 ] as const;
 
 /**
@@ -76,6 +76,12 @@ export function PaperFooter({ showAdminPanel = false, adminLink = null }: PaperF
 
         <nav className="paper-footer-col" aria-label="Account">
           <span className="paper-footer-heading">Account</span>
+          <form action={signInWithGitHub} className="paper-footer-login-form">
+            <input type="hidden" name="callbackUrl" value="/dashboard" />
+            <button type="submit" className="paper-footer-login-btn">
+              Sign in with GitHub
+            </button>
+          </form>
           {ACCOUNT_LINKS.map((link) => (
             <Link key={link.href} href={link.href}>
               {link.label}

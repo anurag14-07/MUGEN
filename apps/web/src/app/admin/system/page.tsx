@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminNav } from "@/components/AdminNav";
 import { BanUnbanButton, RoleManagementForm } from "@/components/AdminSystemActions";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { pageTitle } from "@/lib/site";
@@ -38,9 +39,15 @@ function SystemGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin system</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin system
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -57,10 +64,14 @@ function formatStats(stats: Record<string, unknown>): string {
 
 function LatestJobsTable({ runs }: Readonly<{ runs: readonly JobRunRecord[] }>) {
   if (runs.length === 0) {
-    return <p className="empty-state">No job runs recorded yet.</p>;
+    return (
+      <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+        No job runs recorded yet.
+      </p>
+    );
   }
   return (
-    <div className="admin-table-wrap">
+    <div className="admin-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="admin-audit">
         <caption>Most recent run per job ({runs.length}), newest first (UTC).</caption>
         <thead>
@@ -90,10 +101,14 @@ function LatestJobsTable({ runs }: Readonly<{ runs: readonly JobRunRecord[] }>) 
 
 function FailedJobsTable({ runs }: Readonly<{ runs: readonly JobRunRecord[] }>) {
   if (runs.length === 0) {
-    return <p className="empty-state">No failed job runs recorded.</p>;
+    return (
+      <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+        No failed job runs recorded.
+      </p>
+    );
   }
   return (
-    <div className="admin-table-wrap">
+    <div className="admin-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="admin-audit">
         <caption>Most recent failed job runs ({runs.length}), newest first (UTC).</caption>
         <thead>
@@ -121,10 +136,14 @@ function FailedJobsTable({ runs }: Readonly<{ runs: readonly JobRunRecord[] }>) 
 
 function AbuseTable({ users }: Readonly<{ users: readonly AbuseFlaggedUserRecord[] }>) {
   if (users.length === 0) {
-    return <p className="empty-state">No accounts have been flagged by anti-abuse hooks.</p>;
+    return (
+      <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+        No accounts have been flagged by anti-abuse hooks.
+      </p>
+    );
   }
   return (
-    <div className="admin-table-wrap">
+    <div className="admin-table-wrap" data-reveal="rise" suppressHydrationWarning>
       <table className="admin-audit">
         <caption>Accounts flagged for review ({users.length}), newest flag first (UTC).</caption>
         <thead>
@@ -204,10 +223,19 @@ export default async function AdminSystemPage() {
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin system</p>
-          <h1>System status</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin system
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="System status" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -217,35 +245,48 @@ export default async function AdminSystemPage() {
 
       <AdminNav current="system" isAdmin />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Worker job health, recent failures and anti-abuse flags. Ban/unban and role changes are
         audit-logged; banned reviewers and administrators lose access immediately.
       </p>
 
       <section aria-labelledby="latest-jobs-heading">
-        <h2 id="latest-jobs-heading">Latest job runs</h2>
+        <h2 id="latest-jobs-heading" data-reveal="rise" suppressHydrationWarning>
+          Latest job runs
+        </h2>
         <LatestJobsTable runs={latestRuns} />
       </section>
 
       <section aria-labelledby="failed-jobs-heading">
-        <h2 id="failed-jobs-heading">Failed job runs</h2>
+        <h2 id="failed-jobs-heading" data-reveal="rise" suppressHydrationWarning>
+          Failed job runs
+        </h2>
         <FailedJobsTable runs={failedRuns} />
       </section>
 
       <section aria-labelledby="abuse-flags-heading">
-        <h2 id="abuse-flags-heading">Abuse-flagged accounts</h2>
+        <h2 id="abuse-flags-heading" data-reveal="rise" suppressHydrationWarning>
+          Abuse-flagged accounts
+        </h2>
         <AbuseTable users={flaggedUsers} />
       </section>
 
       <section aria-labelledby="role-management-heading">
-        <h2 id="role-management-heading" className="admin-card-section">
+        <h2
+          id="role-management-heading"
+          className="admin-card-section"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           Role management
         </h2>
-        <p className="admin-hint">
+        <p className="admin-hint" data-reveal="rise" suppressHydrationWarning>
           Promote a contributor to <code>reviewer</code> so they can approve or reject submissions.
           Admin rights still require membership in the server-side allow-list.
         </p>
-        <RoleManagementForm />
+        <div data-reveal="rise" suppressHydrationWarning>
+          <RoleManagementForm />
+        </div>
       </section>
     </div>
   );

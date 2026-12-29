@@ -18,9 +18,9 @@ import { checkClaimRateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
 /**
  * Browser claim entry (GET /api/claims/start?issue=<uuid>).
  *
- * Signed-out visitors are sent to the `/login` interstitial with a validated
- * same-origin callbackUrl that returns them to this exact URL after GitHub
- * OAuth, preserving intent. Authenticated non-banned users start the claim;
+ * Signed-out visitors are sent to `/login` with a validated same-origin
+ * callbackUrl; that route starts GitHub OAuth immediately and returns them to
+ * this exact URL after authorization, preserving intent. Authenticated non-banned users start the claim;
  * only after the claim transaction commits are they redirected (303) to the
  * stored GitHub issue URL. Failures redirect to `/dashboard?claim_error=<code>`.
  */

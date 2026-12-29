@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   canvasPixelRatio,
   createNetField,
+  NET_CONSTELLATION_MIN_RADIUS,
+  NET_FIELD_PALETTES,
   netCardOffsets,
+  netConstellationEdges,
   netEdges,
+  netFieldPalette,
   pointerFromClient,
   stepNetField,
 } from "./net-field";
@@ -92,6 +96,23 @@ describe("netEdges", () => {
   });
 });
 
+describe("netConstellationEdges", () => {
+  it("connects only bright anchor stars within the limit", () => {
+    const field = createNetField({ width: 1200, height: 800, count: 64, seed: 7 });
+    const edges = netConstellationEdges(field, 210);
+    expect(edges.length).toBeGreaterThan(0);
+    for (const [a, b] of edges) {
+      const first = field.points[a];
+      const second = field.points[b];
+      if (first === undefined || second === undefined) throw new Error("bad edge index");
+      expect(first.radius).toBeGreaterThanOrEqual(NET_CONSTELLATION_MIN_RADIUS);
+      expect(second.radius).toBeGreaterThanOrEqual(NET_CONSTELLATION_MIN_RADIUS);
+      expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeLessThanOrEqual(210);
+    }
+    expect(netConstellationEdges(field, 0)).toEqual([]);
+  });
+});
+
 describe("netCardOffsets", () => {
   it("stays zero for a resting field and clamps motion around the pointer", () => {
     const resting = createNetField({ width: 1000, height: 600, count: 30, seed: 2 });
@@ -158,5 +179,32 @@ describe("canvasPixelRatio", () => {
     expect(canvasPixelRatio(1.5)).toBe(1.5);
     expect(canvasPixelRatio(3)).toBe(2);
     expect(canvasPixelRatio(Number.NaN)).toBe(1);
+  });
+});
+
+describe("netFieldPalette", () => {
+  it("uses the metallic-blue palette in both themes", () => {
+    expect(netFieldPalette("light")).toEqual(NET_FIELD_PALETTES.light);
+    expect(netFieldPalette("light").edgeRgb).toBe("37, 99, 235");
+    expect(netFieldPalette("light").nodeRgb).toBe("30, 58, 138");
+    expect(netFieldPalette("light").hoverRgb).toBe("29, 78, 216");
+    expect(netFieldPalette("dark")).toEqual(NET_FIELD_PALETTES.dark);
+    expect(netFieldPalette("dark").edgeRgb).toBe("96, 165, 250");
+    expect(netFieldPalette("dark").nodeRgb).toBe("219, 234, 254");
+    expect(netFieldPalette("dark").hoverRgb).toBe("147, 197, 253");
+    expect(netFieldPalette("dark").nodeRgb).not.toBe(netFieldPalette("light").nodeRgb);
+  });
+
+  it("does not define palette entries for a cursor ring or center dot", () => {
+    for (const palette of Object.values(NET_FIELD_PALETTES)) {
+      expect(Object.keys(palette).sort()).toEqual([
+        "edgeAlpha",
+        "edgeRgb",
+        "hoverAlpha",
+        "hoverRgb",
+        "nodeAlpha",
+        "nodeRgb",
+      ]);
+    }
   });
 });

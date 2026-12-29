@@ -12,7 +12,8 @@ import PrivacyPage from "./page";
 describe("PrivacyPage", () => {
   it("describes stored data, cookies, export and deletion accurately", () => {
     const html = renderToString(PrivacyPage()).replace(/<!-- -->/g, "");
-    expect(html).toContain("<h1>Privacy</h1>");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Privacy");
     expect(html).toContain("read:user");
     expect(html).toContain("OAuth access tokens are discarded");
     expect(html).toContain("append-only");
@@ -24,7 +25,7 @@ describe("PrivacyPage", () => {
     expect(html).toContain("never query");
     expect(html).toContain("omit request headers, cookies");
     expect(html).toContain("EXP ledger");
-    expect(html).toContain("project name");
+    expect(html).toContain("optional display name");
     expect(html).toContain("what support you want from MUGEN");
     expect(html).toContain("Notifications are delivered in-app only");
     expect(html).toContain("first-party, privacy-friendly page-view counts");

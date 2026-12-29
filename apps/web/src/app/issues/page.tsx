@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FilterForm } from "@/components/FilterForm";
 import { IssueRow } from "@/components/IssueRow";
 import { Pagination } from "@/components/Pagination";
+import { RevealWords } from "@/components/RevealWords";
 import { getFacets, getIssuesExplorer } from "@/lib/data";
 import {
   ISSUES_PAGE_SIZE,
@@ -43,10 +44,11 @@ export default async function IssuesPage({
 
   return (
     <div className="shell">
-      <h1>Issue explorer</h1>
-      <p className="lede">
-        Not sure which project fits? Start from the issue: filter by rating band, language, or label
-        and see the EXP a merged fix would earn.
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="Issue explorer" />
+      </h1>
+      <p className="lede" data-reveal="words" suppressHydrationWarning>
+        <RevealWords text="Not sure which project fits? Start from the issue: filter by rating band, language, or label and see the EXP a merged fix would earn." />
       </p>
 
       <FilterForm action="/issues">
@@ -93,7 +95,7 @@ export default async function IssuesPage({
       </FilterForm>
 
       {page.items.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" data-reveal="card" suppressHydrationWarning>
           <h2>No issues match those filters</h2>
           <p>Try a wider rating band or a different label.</p>
           <p>
@@ -103,12 +105,17 @@ export default async function IssuesPage({
       ) : (
         <>
           <ul className="issue-list">
-            {page.items.map((issue) => {
+            {page.items.map((issue, index) => {
               const eligible =
                 repoAgeDays(issue.repoGithubCreatedAt) >= MIN_REPO_AGE_DAYS &&
                 issue.repoStars >= MIN_REPO_STARS;
               return (
-                <li key={issue.id}>
+                <li
+                  key={issue.id}
+                  className={`reveal-delay-${index % 8}`}
+                  data-reveal="card"
+                  suppressHydrationWarning
+                >
                   <IssueRow issue={issue} showRepo pointsEligible={eligible} />
                 </li>
               );

@@ -12,11 +12,13 @@ import AboutPage from "./page";
 describe("AboutPage", () => {
   it("explains the curated network, sharing repos, EXP and in-app notifications", () => {
     const html = renderToString(AboutPage()).replace(/<!-- -->/g, "");
-    expect(html).toContain("<h1>About MUGEN</h1>");
+    expect(html).toContain('<h1 data-reveal="words">');
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("About MUGEN");
     expect(html).toContain("Human curation");
     expect(html).toContain('href="/projects"');
     expect(html).toContain('href="/my-repo"');
-    expect(html).toContain('href="/my/submissions"');
+    expect(html).toContain('href="/my-repo#track-your-projects"');
+    expect(html).not.toContain("/my/submissions");
     expect(html).toContain("Claims and EXP");
     expect(html).toContain('href="/how-points-work"');
     expect(html).toContain("How EXP works");

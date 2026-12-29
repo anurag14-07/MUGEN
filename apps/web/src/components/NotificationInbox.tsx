@@ -14,7 +14,6 @@ export interface NotificationInboxViewer {
 
 export interface NotificationInboxPanelViewProps {
   readonly open: boolean;
-  readonly viewer: NotificationInboxViewer;
   readonly notifications: readonly NotificationView[];
   readonly pending: boolean;
   readonly onClose: () => void;
@@ -29,7 +28,6 @@ export interface NotificationInboxPanelViewProps {
  */
 export function NotificationInboxPanelView({
   open,
-  viewer,
   notifications,
   pending,
   onClose,
@@ -103,9 +101,6 @@ export function NotificationInboxPanelView({
       ) : null}
 
       <div className="inbox-panel-foot">
-        <Link className="inbox-profile-link" href={`/u/${encodeURIComponent(viewer.login)}`}>
-          View profile
-        </Link>
         <form action={signOutOfOsQuest}>
           <button type="submit" className="btn btn-small btn-ghost">
             Sign out
@@ -285,7 +280,6 @@ export function NotificationInbox({ viewer }: Readonly<{ viewer: NotificationInb
       </button>
       <NotificationInboxPanelView
         open={open}
-        viewer={viewer}
         notifications={notifications}
         pending={pending}
         onClose={() => setOpen(false)}

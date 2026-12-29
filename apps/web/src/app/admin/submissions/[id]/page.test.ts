@@ -163,7 +163,9 @@ describe("AdminSubmissionDetailPage", () => {
       submissionId: SUBMISSION_ID,
     });
     expect(html).toContain("Signed in as rev (reviewer)");
-    expect(html).toContain("<h1>Tool</h1>");
+    expect(html).toContain('<h1 data-reveal="words">');
+    const heading = html.match(/<h1 data-reveal="words">.*?<\/h1>/)?.[0] ?? "";
+    expect(heading.replace(/<[^>]+>/g, "")).toBe("Tool");
     expect(html).toContain("repository: octocat/tool");
     expect(html).toContain("← Back to recommendations");
     expect(html).toContain('href="https://github.com/octocat/tool"');

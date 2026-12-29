@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { RevealWords } from "@/components/RevealWords";
 import { TierBadge } from "@/components/TierBadge";
 import { getClaimActor } from "@/lib/claim-auth";
 import { isAllowedGitHubPullRequestUrl } from "@/lib/claims";
@@ -86,7 +87,12 @@ function TierProgressPanel({ totalPoints }: Readonly<{ totalPoints: string }>) {
   const tier = tierForPoints(totalPoints);
   const percent = Math.round(tier.progressRatio * 100);
   return (
-    <section className="profile-tier" aria-label="Tier progress">
+    <section
+      className="profile-tier"
+      aria-label="Tier progress"
+      data-reveal="rise"
+      suppressHydrationWarning
+    >
       <div className="profile-tier-heading">
         <TierBadge tier={tier} />
         <p className="mono">
@@ -109,7 +115,12 @@ function TierProgressPanel({ totalPoints }: Readonly<{ totalPoints: string }>) {
 function DecorationShelf({ profile }: Readonly<{ profile: PublicProfile }>) {
   if (profile.decorations.length === 0) {
     return (
-      <section className="profile-section" aria-labelledby="profile-decorations-heading">
+      <section
+        className="profile-section"
+        aria-labelledby="profile-decorations-heading"
+        data-reveal="rise"
+        suppressHydrationWarning
+      >
         <h2 id="profile-decorations-heading">Decorations</h2>
         <p className="empty-state">No decorations unlocked yet.</p>
       </section>
@@ -117,9 +128,11 @@ function DecorationShelf({ profile }: Readonly<{ profile: PublicProfile }>) {
   }
   return (
     <section className="profile-section" aria-labelledby="profile-decorations-heading">
-      <h2 id="profile-decorations-heading">Decorations</h2>
+      <h2 id="profile-decorations-heading" data-reveal="rise" suppressHydrationWarning>
+        Decorations
+      </h2>
       <ul className="decoration-shelf">
-        {profile.decorations.map((decoration) => {
+        {profile.decorations.map((decoration, index) => {
           const frameEquipped =
             decoration.kind === "frame" && decoration.key === profile.equippedFrameKey;
           const badgeSlot = profile.equippedBadgeKeys.indexOf(decoration.key);
@@ -127,8 +140,10 @@ function DecorationShelf({ profile }: Readonly<{ profile: PublicProfile }>) {
           return (
             <li
               key={decoration.key}
-              className={`decoration-card rarity-${decoration.rarity}`}
+              className={`decoration-card rarity-${decoration.rarity} reveal-delay-${index % 8}`}
               data-decoration={decoration.key}
+              data-reveal="card"
+              suppressHydrationWarning
             >
               {/* biome-ignore lint/performance/noImgElement: Decoration visuals are static SVG assets. */}
               <img
@@ -158,11 +173,15 @@ function DecorationShelf({ profile }: Readonly<{ profile: PublicProfile }>) {
 function MergedPrList({ profile }: Readonly<{ profile: PublicProfile }>) {
   return (
     <section className="profile-section" aria-labelledby="profile-prs-heading">
-      <h2 id="profile-prs-heading">Merged pull requests</h2>
+      <h2 id="profile-prs-heading" data-reveal="rise" suppressHydrationWarning>
+        Merged pull requests
+      </h2>
       {profile.mergedPrs.length === 0 ? (
-        <p className="empty-state">No merged pull requests recorded yet.</p>
+        <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+          No merged pull requests recorded yet.
+        </p>
       ) : (
-        <ul className="profile-pr-list">
+        <ul className="profile-pr-list" data-reveal="rise" suppressHydrationWarning>
           {profile.mergedPrs.map((pr) => {
             const repoLabel = pr.repoFullName ?? "Repository";
             const numberLabel = pr.prNumber !== null ? `#${pr.prNumber}` : "merged PR";
@@ -199,7 +218,12 @@ function ActivityHeatmap({ profile, now }: Readonly<{ profile: PublicProfile; no
   const width = heatmap.weeks.length * step;
   const height = 7 * step;
   return (
-    <section className="profile-section" aria-labelledby="profile-activity-heading">
+    <section
+      className="profile-section"
+      aria-labelledby="profile-activity-heading"
+      data-reveal="rise"
+      suppressHydrationWarning
+    >
       <h2 id="profile-activity-heading">Activity</h2>
       <p className="profile-activity-summary">
         {formatPoints(heatmap.totalMergedPrs)} merged PR
@@ -245,13 +269,17 @@ function ActivityHeatmap({ profile, now }: Readonly<{ profile: PublicProfile; no
 function PrivateProfile({ login }: Readonly<{ login: string }>) {
   return (
     <div className="shell profile-page">
-      <p className="eyebrow">Profile</p>
-      <h1>{login}</h1>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Profile
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={login} />
+      </h1>
       <div className="notice" role="status">
         <strong>This profile is private.</strong> This contributor has chosen to hide their EXP,
         decorations and merged pull requests.
       </div>
-      <p>
+      <p data-reveal="rise" suppressHydrationWarning>
         <Link href="/leaderboard">Back to leaderboard</Link>
       </p>
     </div>
@@ -287,14 +315,16 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 
   return (
     <div className="shell profile-page">
-      <p className="eyebrow">
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
         <Link href="/leaderboard">Leaderboard</Link> · Profile
       </p>
 
-      <header className="profile-header">
+      <header className="profile-header" data-reveal="rise" suppressHydrationWarning>
         <Avatar login={profile.login} avatarUrl={profile.avatarUrl} frame={equippedFrame} />
         <div className="profile-identity">
-          <h1>{profile.login}</h1>
+          <h1>
+            <RevealWords text={profile.login} />
+          </h1>
           <div className="profile-badge-row">
             <TierBadge points={profile.totalPoints} />
             {!profile.profilePublic && profile.isOwner ? (
@@ -318,7 +348,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 
       <TierProgressPanel totalPoints={profile.totalPoints} />
 
-      <dl className="facts-grid profile-stats">
+      <dl className="facts-grid profile-stats" data-reveal="rise" suppressHydrationWarning>
         <div>
           <dt>Total EXP</dt>
           <dd className="mono">{formatPoints(profile.totalPoints)}</dd>
@@ -344,7 +374,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
       <MergedPrList profile={profile} />
       <ActivityHeatmap profile={profile} now={now} />
 
-      <p className="leaderboard-footnote">
+      <p className="leaderboard-footnote" data-reveal="rise" suppressHydrationWarning>
         Totals come from the append-only EXP ledger, including any negative reversal entries.
       </p>
     </div>

@@ -732,7 +732,7 @@ Materialized views (not shown as entities; derived read models over `point_event
 | `leaderboard_monthly` unique index | unique btree `(user_id, month)` | Required for concurrent refresh and month lookups in `getLeaderboard(period=monthly)`. |
 | `submissions_pending_repo_url_key` | unique partial `(lower(repo_url)) WHERE status='pending'` | Blocks duplicate pending submissions case-insensitively. |
 | `submissions_status_created_at_idx` | `(status, created_at)` | Pending/review queue ordered by age. |
-| `submissions_submitted_by_created_at_idx` | `(submitted_by, created_at DESC, id DESC)` | User's "My submissions" keyset list and rolling-24h daily cap check. |
+| `submissions_submitted_by_created_at_idx` | `(submitted_by, created_at DESC, id DESC)` | User's "Track your projects" keyset list on `/my-repo` and rolling-24h daily cap check. |
 | `submissions_check_queued_idx` | partial `(created_at, id) WHERE check_state='queued'` | Worker `claimSubmissionChecks` oldest-first queued checks. |
 | `admin_messages_created_at_idx` | `(created_at DESC NULLS LAST, id DESC NULLS LAST)` | Admin messages history newest-first. |
 | `admin_messages_target_user_idx` | `(target_user_id, created_at DESC NULLS LAST)` | Direct-message history for one member. |

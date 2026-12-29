@@ -1,6 +1,7 @@
 /**
- * Callback/redirect URL validation shared by the login interstitial and the
- * Auth.js `redirect` callback. Only same-origin internal paths are accepted;
+ * Callback/redirect URL validation shared by the `/login` auto-start OAuth
+ * route, the OAuth server actions, and the Auth.js `redirect` callback. Only
+ * same-origin internal paths are accepted;
  * every open-redirect shape (absolute external URLs, protocol-relative URLs,
  * backslash tricks, encoded leading slashes, `javascript:` and other schemes)
  * is rejected and falls back to a safe internal default.
@@ -51,7 +52,7 @@ export function normalizeInternalCallbackUrl(value: unknown): string | null {
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
-/** Validates a callback URL for the login page, falling back when unsafe. */
+/** Validates a callback URL for OAuth start, falling back when unsafe. */
 export function safeCallbackUrl(value: unknown, fallback: string): string {
   const normalized = normalizeInternalCallbackUrl(value);
   if (normalized !== null) return normalized;

@@ -42,7 +42,6 @@ const AUTHENTICATED = {
 
 function validBody(overrides: Record<string, unknown> = {}) {
   return {
-    projectName: "Starter Kit",
     repoUrl: "https://github.com/octocat/starter-kit",
     description: DESCRIPTION,
     wantedSupport: "Help reviewing starter issues and documentation.",
@@ -83,7 +82,7 @@ beforeEach(() => {
     kind: "created",
     submission: {
       id: SUBMISSION_ID,
-      projectName: "Starter Kit",
+      projectName: null,
       fullName: "octocat/starter-kit",
       status: "pending",
       checkState: "queued",
@@ -180,7 +179,7 @@ describe("POST /api/submissions", () => {
         userId: USER_ID,
         repoUrl: "https://github.com/octocat/starter-kit",
         pitch: DESCRIPTION,
-        projectName: "Starter Kit",
+        projectName: null,
         wantedSupport: "Help reviewing starter issues and documentation.",
         submitterDeclaredMaintainer: false,
         now: expect.any(Date),

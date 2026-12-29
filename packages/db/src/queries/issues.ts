@@ -1,5 +1,5 @@
 import { PROVISIONAL_GRACE_HOURS } from "@osquest/core";
-import { and, eq, gte, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../client";
 import { issues, repos } from "../schema";
@@ -279,6 +279,66 @@ export async function listIssues(
     }
   }
   return { items, nextCursor };
+}
+
+/** Small preview attached to repository cards (one easy open issue per repo). */
+export interface OpenIssuePreview {
+  readonly id: string;
+  readonly number: number;
+  readonly title: string;
+  readonly rating: number;
+  readonly points: number;
+  readonly labels: string[];
+}
+
+const openIssuePreviewIdsSchema = z.array(z.string().regex(UUID_REGEX)).max(24);
+
+/**
+ * One public, open issue per requested repository, preferring the lowest
+ * rating (the friendliest starting point). Uses `DISTINCT ON (repo_id)` over
+ * `issues_repo_state_idx` so the home showcase stays a single query instead
+ * of N+1 lookups. Repositories without an eligible open issue are omitted.
+ */
+export async function getOpenIssuePreviews(
+  db: Database,
+  repoIds: readonly string[],
+): Promise<Record<string, OpenIssuePreview>> {
+  const uniqueIds = [...new Set(repoIds)];
+  if (uniqueIds.length === 0) return {};
+  const ids = parseInput(openIssuePreviewIdsSchema, uniqueIds);
+  const rows = await db
+    .selectDistinctOn([issues.repoId], {
+      repoId: issues.repoId,
+      id: issues.id,
+      number: issues.number,
+      title: issues.title,
+      rating: issues.rating,
+      points: issues.points,
+      labels: issues.labels,
+    })
+    .from(issues)
+    .innerJoin(repos, eq(issues.repoId, repos.id))
+    .where(
+      and(
+        inArray(issues.repoId, ids),
+        eq(issues.state, "open"),
+        reposPublicVisibility,
+        issuesPublicEligibility,
+      ),
+    )
+    .orderBy(issues.repoId, issues.rating, issues.id);
+  const previews: Record<string, OpenIssuePreview> = {};
+  for (const row of rows) {
+    previews[row.repoId] = {
+      id: row.id,
+      number: row.number,
+      title: row.title,
+      rating: row.rating,
+      points: row.points,
+      labels: row.labels,
+    };
+  }
+  return previews;
 }
 
 const getRepoWithIssuesSchema = z

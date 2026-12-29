@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { signInWithGitHub, signOutOfOsQuest } from "@/app/login/actions";
 import { AdminMessagesForm } from "@/components/AdminMessagesForm";
 import { AdminNav } from "@/components/AdminNav";
+import { RevealWords } from "@/components/RevealWords";
 import { getAdminActor } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import type { SearchParamsInput } from "@/lib/filters";
@@ -44,9 +45,15 @@ function MessagesGate({
 }>) {
   return (
     <div className="shell admin-gate admin-console">
-      <p className="eyebrow">Admin messages</p>
-      <h1>{title}</h1>
-      <p className="lede">{lede}</p>
+      <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+        Admin messages
+      </p>
+      <h1 data-reveal="words" suppressHydrationWarning>
+        <RevealWords text={title} />
+      </h1>
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
+        {lede}
+      </p>
       {notice !== undefined ? <div className="notice">{notice}</div> : null}
       {children}
     </div>
@@ -97,10 +104,19 @@ export default async function AdminMessagesPage({
     <div className="shell admin-console">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">Admin</p>
-          <h1>Messages</h1>
+          <p className="eyebrow" data-reveal="rise" suppressHydrationWarning>
+            Admin
+          </p>
+          <h1 data-reveal="words" suppressHydrationWarning>
+            <RevealWords text="Messages" />
+          </h1>
         </div>
-        <form action={signOutOfOsQuest} className="admin-session">
+        <form
+          action={signOutOfOsQuest}
+          className="admin-session"
+          data-reveal="rise"
+          suppressHydrationWarning
+        >
           <span className="mono">Signed in as {access.actor.login}</span>
           <button type="submit" className="btn btn-ghost">
             Sign out
@@ -110,29 +126,44 @@ export default async function AdminMessagesPage({
 
       <AdminNav current="messages" isAdmin />
 
-      <p className="lede">
+      <p className="lede" data-reveal="rise" suppressHydrationWarning>
         Send an in-app message to every active member or one GitHub user. Messages arrive in the
         header notification inbox.
       </p>
 
       <section aria-labelledby="admin-message-compose-heading">
-        <h2 id="admin-message-compose-heading">Send a message</h2>
+        <h2 id="admin-message-compose-heading" data-reveal="rise" suppressHydrationWarning>
+          Send a message
+        </h2>
         {initialTargetLogin !== undefined ? (
-          <p className="admin-hint">
+          <p className="admin-hint" data-reveal="rise" suppressHydrationWarning>
             Pre-filled as a direct message to @{initialTargetLogin} from the member directory.
           </p>
         ) : null}
-        <AdminMessagesForm {...(initialTargetLogin !== undefined ? { initialTargetLogin } : {})} />
+        <div data-reveal="rise" suppressHydrationWarning>
+          <AdminMessagesForm
+            {...(initialTargetLogin !== undefined ? { initialTargetLogin } : {})}
+          />
+        </div>
       </section>
 
       <section aria-labelledby="admin-message-history-heading">
-        <h2 id="admin-message-history-heading">Recent messages</h2>
+        <h2 id="admin-message-history-heading" data-reveal="rise" suppressHydrationWarning>
+          Recent messages
+        </h2>
         {messages.length === 0 ? (
-          <p className="empty-state">No admin messages have been sent yet.</p>
+          <p className="empty-state" data-reveal="rise" suppressHydrationWarning>
+            No admin messages have been sent yet.
+          </p>
         ) : (
           <ul className="admin-list">
-            {messages.map((message) => (
-              <li key={message.id}>
+            {messages.map((message, index) => (
+              <li
+                key={message.id}
+                className={`reveal-delay-${index % 8}`}
+                data-reveal="card"
+                suppressHydrationWarning
+              >
                 <article className="admin-card" aria-label="Sent admin message">
                   <div className="admin-card-header">
                     <h3>

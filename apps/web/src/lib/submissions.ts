@@ -17,7 +17,8 @@ export const SUBMISSION_MAX_BODY_BYTES = 12_288;
 
 const submissionBodySchema = z
   .object({
-    projectName: z.string(),
+    // Legacy clients may still send a project name; new forms omit it.
+    projectName: z.string().optional(),
     repoUrl: z.string(),
     description: z.string(),
     wantedSupport: z.string(),
@@ -25,7 +26,7 @@ const submissionBodySchema = z
   .strict();
 
 export interface SubmissionAction {
-  readonly projectName: string;
+  readonly projectName: string | null;
   readonly repoUrl: string;
   readonly pitch: string;
   readonly wantedSupport: string;
@@ -41,8 +42,9 @@ export type ParseSubmissionResult =
 
 /**
  * Validates the My repo form JSON. Rejects extra keys and non-string fields,
- * then validates the project name (2-80), repository URL, description
- * (50-1500) and wanted support (10-1000) with specific user-facing messages.
+ * then validates the repository URL, description (50-1500) and wanted support
+ * (10-1000) with specific user-facing messages. An optional legacy project
+ * name is accepted and validated when present.
  */
 export function parseSubmissionRequest(input: unknown): ParseSubmissionResult {
   const shape = submissionBodySchema.safeParse(input);
@@ -53,10 +55,14 @@ export function parseSubmissionRequest(input: unknown): ParseSubmissionResult {
     return { ok: false, fields };
   }
 
-  const projectName = submissionProjectNameSchema.safeParse(shape.data.projectName);
-  if (!projectName.success) {
-    const message = projectName.error.issues[0]?.message ?? "Enter a project name.";
-    return { ok: false, fields: ["projectName"], message };
+  let projectName: string | null = null;
+  if (shape.data.projectName !== undefined) {
+    const parsedName = submissionProjectNameSchema.safeParse(shape.data.projectName);
+    if (!parsedName.success) {
+      const message = parsedName.error.issues[0]?.message ?? "Enter a project name.";
+      return { ok: false, fields: ["projectName"], message };
+    }
+    projectName = parsedName.data;
   }
 
   const url = parseSubmissionRepoUrl({ url: shape.data.repoUrl });
@@ -79,7 +85,7 @@ export function parseSubmissionRequest(input: unknown): ParseSubmissionResult {
   return {
     ok: true,
     action: {
-      projectName: projectName.data,
+      projectName,
       repoUrl: url.value.normalizedUrl,
       pitch: pitch.data,
       wantedSupport: wantedSupport.data,
