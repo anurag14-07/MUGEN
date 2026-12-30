@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { HomeRepoStarButton } from "@/components/HomeRepoStarButton";
 import { PageEnter } from "@/components/PageEnter";
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
         <ScrollRevealObserver />
         <AnalyticsBeacon />
+        <Analytics />
       </body>
     </html>
   );
