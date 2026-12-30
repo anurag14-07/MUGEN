@@ -537,15 +537,19 @@ has passed with no activity and `current` resets to 0.
   `issuePublicationEligibility({ ratingState, firstSyncedAtMs, nowMs })` in
   `@osquest/core` is the pure policy mirrored by SQL public issue queries:
   - `rated` is eligible immediately.
-  - `manual_review` is never eligible.
-  - `pending` and `rating_failed` are provisional and eligible only once
+  - `pending` and `rating_failed` are publicly eligible immediately with their
+    provisional rating so a slow or failing AI rater never hides an approved
+    repository's open issues (or leaves repo detail pages empty). The
+    `graceElapsed` flag still reports whether
     `nowMs - firstSyncedAtMs > PROVISIONAL_GRACE_MS` (strictly more than 24
-    hours). SQL uses `created_at < now() - interval '24 hours'` for the same
-    strict boundary. This keeps an AI outage or failed rating from hiding
-    issues forever.
+    hours), and claim readiness remains governed separately by
+    `claimRatingGate` (see §5): provisional issues stay unclaimable until the
+    rating is final or that 24h grace elapses.
+  - `manual_review` is never eligible.
   `manual_review` issues are hidden from public listing and claim lookups until
   resolved; ineligible issues never leak through list, repo-detail, filter or
-  claim paths.
+  claim paths. Approval gating on repos (`review_state = 'approved' AND status =
+  'listed'`) is unchanged.
 
 ## 9. Repository submissions, hard checks, advisory gates, admin messages and manual difficulty hints
 

@@ -20,7 +20,7 @@ export type IssuePublicationEligibilityInput = z.input<
 >;
 
 export interface IssuePublicationEligibilityResult {
-  /** True when the issue may appear on public pages and in claim lookups. */
+  /** True when the issue may appear on public pages. */
   readonly eligible: boolean;
   /** True when pending/rating_failed rows have passed the provisional grace. */
   readonly graceElapsed: boolean;
@@ -31,10 +31,11 @@ export interface IssuePublicationEligibilityResult {
  * Pure public issue eligibility policy.
  *
  * - `rated`: eligible immediately.
+ * - `pending` / `rating_failed`: publicly eligible immediately with their
+ *   provisional rating so a slow or failing AI rater never hides an approved
+ *   repository's issues. Claim readiness is a separate gate (`claimRatingGate`)
+ *   that still waits for a final rating or the 24h provisional grace.
  * - `manual_review`: never eligible (hidden until resolved).
- * - `pending` / `rating_failed`: provisional; eligible only after the issue was
- *   first synced strictly more than PROVISIONAL_GRACE_HOURS (24h) ago, so an
- *   AI outage or failed rating cannot hide issues forever or freeze claims.
  *
  * @example
  * issuePublicationEligibility({
@@ -67,15 +68,15 @@ export function issuePublicationEligibility(
       eligible: true,
       graceElapsed: true,
       reasons: [
-        `Rating state "${parsed.ratingState}" is provisional, but the ${PROVISIONAL_GRACE_MS / 3_600_000}h grace period has elapsed.`,
+        `Rating state "${parsed.ratingState}" is provisional and publicly eligible; the ${PROVISIONAL_GRACE_MS / 3_600_000}h grace period has elapsed.`,
       ],
     };
   }
   return {
-    eligible: false,
+    eligible: true,
     graceElapsed: false,
     reasons: [
-      `Rating state "${parsed.ratingState}" is provisional and within the ${PROVISIONAL_GRACE_MS / 3_600_000}h grace period.`,
+      `Rating state "${parsed.ratingState}" is provisional and publicly eligible within the ${PROVISIONAL_GRACE_MS / 3_600_000}h grace period.`,
     ],
   };
 }
