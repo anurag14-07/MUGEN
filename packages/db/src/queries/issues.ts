@@ -1,4 +1,3 @@
-import { PROVISIONAL_GRACE_HOURS } from "@osquest/core";
 import { and, eq, gte, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../client";
@@ -9,20 +8,17 @@ import type { Page } from "./repos";
 /**
  * Public visibility policy shared by every public issue query:
  * - the owning repository must be approved in review AND listed;
- * - `rated` issues are eligible immediately;
- * - `manual_review` issues are never eligible;
- * - `pending` / `rating_failed` issues are provisional and become eligible only
- *   after the strict 24h grace window (`created_at < now() - interval '24h'`).
+ * - `rated`, `pending` and `rating_failed` issues are publicly eligible so a
+ *   slow or failing AI rater never hides an approved repository's open issues;
+ * - `manual_review` issues are never eligible.
+ *
+ * Claim readiness stays separate: `claimRatingGate` still blocks claims on
+ * provisional `pending`/`rating_failed` issues until rating completes or the
+ * 24h grace elapses.
  */
 const reposPublicVisibility = sql`(${repos.reviewState} = 'approved' AND ${repos.status} = 'listed')`;
 
-const issuesPublicEligibility = sql`(
-  ${issues.ratingState} = 'rated'
-  OR (
-    ${issues.ratingState} IN ('pending', 'rating_failed')
-    AND ${issues.createdAt} < now() - (${PROVISIONAL_GRACE_HOURS} * interval '1 hour')
-  )
-)`;
+const issuesPublicEligibility = sql`(${issues.ratingState} IN ('rated', 'pending', 'rating_failed'))`;
 
 export type IssueState = "open" | "closed";
 export type RatingSource = "heuristic" | "label" | "manual" | "ai" | "calibrated";

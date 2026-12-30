@@ -82,8 +82,9 @@ for other packages (`listRepos`, `listIssues`, `getRepoWithIssues`, `getLeaderbo
 first-party analytics helpers `recordPageView`, `getSiteActivity`). All inputs are validated with zod at the boundary and all
 pagination is keyset (cursor) based. Public repo/issue queries only return
 `review_state = 'approved' AND status = 'listed'` repos and publicly eligible issues
-(`rating_state = 'rated'`, or `pending`/`rating_failed` strictly older than the 24h
-provisional grace; `manual_review` is excluded).
+(`rating_state IN ('rated', 'pending', 'rating_failed')`; `manual_review` is excluded).
+Provisional issues are visible immediately; claim readiness is still gated separately by
+`claimRatingGate` (final rating or 24h grace).
 
 ## ER diagram
 
@@ -527,9 +528,10 @@ Materialized views (not shown as entities; derived read models over `point_event
   (`issues_rating_range_check`); `rating_source` defaults to `heuristic`;
   `rating_state` defaults to `rated`; `rating_reasons` is a JSONB array
   (`issues_rating_reasons_array_check`, default `'[]'`). `rating_state` is the
-  publication/claim readiness flag: `rated` is publicly eligible immediately,
-  `manual_review` is never eligible, and `pending`/`rating_failed` become eligible only
-  after the strict 24h provisional grace (see `docs/RULES.md` §8).
+  publication/claim readiness flag: `rated`, `pending` and `rating_failed` are
+  publicly eligible immediately, while `manual_review` is never eligible. Claims on
+  `pending`/`rating_failed` issues remain gated by `claimRatingGate` until the rating
+  is final or the strict 24h provisional grace elapses (see `docs/RULES.md` §5 and §8).
 - `points` is derived from the rating: `issues_points_rating_check` enforces
   `points = rating / 10` (integer division; accurate because ratings step by 10).
 - AI provenance columns `rating_model`, `rating_prompt_version` and
@@ -836,8 +838,9 @@ ignored the index and used `Parallel Seq Scan` + top-N `Sort` (~58 ms on the sam
 Both columns are `NOT NULL`, so the result order is identical. After migration 0005 the
 public predicate adds `review_state = 'approved'`; the updated explain script asserts the
 new composite index instead. Public issue listings additionally apply the approved+listed
-repo gate and the issue `rating_state`/24h grace eligibility predicate; the
-`issues_rating_state_idx` and repo review indexes support those filters.
+repo gate and the issue `rating_state` public-eligibility predicate (`rated`, `pending`,
+`rating_failed`; `manual_review` excluded); the `issues_rating_state_idx` and repo review
+indexes support those filters.
 
 Other public-page query plans rely on the indexes listed in the query → index map;
 `getUserTotals` filters by `user_id` through `point_events_user_id_created_at_idx`, and
@@ -885,8 +888,8 @@ leaderboard queries read the materialized views with their unique indexes.
   outbox reason check and cascade, rating-state and discovery-evidence shape), `accounts`
   token columns absent and no token values stored, review queue keyset ordering and audit
   trail, approve/dismiss/defer/override transitions and outbox queueing, public query
-  no-leak guarantees (non-approved/unlisted repos and `manual_review`/fresh `pending`/
-  `rating_failed` issues hidden, grace boundary included), auth/claims integration
+  no-leak guarantees (non-approved/unlisted repos and `manual_review` issues hidden;
+  fresh `pending`/`rating_failed` issues published immediately), auth/claims integration
   (`claim-verification.integration.test.ts` covers concurrent verifies emitting exactly
   one ledger row, frozen points surviving issue edits, core-block rejection with audit,
   ban recheck, expiry/reversal/abuse idempotency and reruns), multiple active claims per

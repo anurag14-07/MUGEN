@@ -274,7 +274,6 @@ describe("listIssues and getRepoWithIssues", () => {
       points: 70,
       title: "Add a test",
       ratingState: "pending",
-      createdAt: new Date(Date.now() - 25 * 3600_000),
     });
     await createIssue(handle, hidden.id, { rating: 600, points: 60 });
 
@@ -292,15 +291,19 @@ describe("listIssues and getRepoWithIssues", () => {
     expect(await getOpenIssuePreviews(handle.db, [])).toEqual({});
   });
 
-  it("gates public issues by rating_state and the strict 24h provisional grace", async () => {
+  it("publishes provisional issues immediately and only hides manual_review", async () => {
     const repo = await createRepo(handle);
     const old = new Date(Date.now() - 25 * 3600_000);
-    const recent = new Date(Date.now() - 23 * 3600_000);
+    const recent = new Date(Date.now() - 1_000);
 
     const rated = await createIssue(handle, repo.id, { ratingState: "rated" });
     const manualOpen = await createIssue(handle, repo.id, {
       ratingState: "manual_review",
       createdAt: old,
+    });
+    const manualRecent = await createIssue(handle, repo.id, {
+      ratingState: "manual_review",
+      createdAt: recent,
     });
     const pendingRecent = await createIssue(handle, repo.id, {
       ratingState: "pending",
@@ -321,13 +324,17 @@ describe("listIssues and getRepoWithIssues", () => {
 
     const items = await listIssues(handle.db, { repoId: repo.id, limit: 50 });
     const ids = items.items.map((item) => item.id).sort();
-    expect(ids).toEqual([rated.id, pendingOld.id, failedOld.id].sort());
-    for (const excluded of [manualOpen.id, pendingRecent.id, failedRecent.id]) {
+    expect(ids).toEqual(
+      [rated.id, pendingRecent.id, pendingOld.id, failedRecent.id, failedOld.id].sort(),
+    );
+    for (const excluded of [manualOpen.id, manualRecent.id]) {
       expect(ids).not.toContain(excluded);
     }
-    // Repo page uses the same gate.
+    // Repo page uses the same gate, including fresh pending issues (regression:
+    // an approved repo's open issues disappeared while AI rating lagged).
     const page = await getRepoWithIssues(handle.db, { owner: repo.owner, name: repo.name });
     expect(page?.issues.items.map((item) => item.id).sort()).toEqual(ids);
+    expect(page?.issues.items.some((item) => item.id === pendingRecent.id)).toBe(true);
   });
 
   it("paginates stably with tied github_updated_at timestamps", async () => {
