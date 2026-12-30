@@ -870,6 +870,100 @@ body.paper-body {
   gap: 6px;
 }
 
+/* Home-page star CTA beside the header, aligned to its center line; scrolls with the page. */
+.home-repo-star {
+  --home-star-bg: var(--paper-card);
+  --home-star-border: var(--paper-line);
+  position: absolute;
+  top: 24px;
+  right: 80px;
+  z-index: 44;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid var(--home-star-border);
+  border-radius: 9999px;
+  background: var(--home-star-bg);
+  color: var(--paper-ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, var(--paper-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow:
+    0 8px 24px -6px rgba(24, 24, 27, 0.08),
+    0 2px 6px -2px rgba(24, 24, 27, 0.04);
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-repo-star:hover {
+  border-color: var(--paper-accent);
+  color: var(--paper-accent-deep);
+  transform: translateY(-0.5px);
+  box-shadow:
+    0 10px 26px -8px rgba(24, 24, 27, 0.16),
+    0 2px 6px -2px rgba(24, 24, 27, 0.06);
+}
+
+/* Dark mode: medium-gray pill like the supplied reference, visible on the star field. */
+:root[data-theme="dark"] .home-repo-star {
+  --home-star-bg: #2e2e36;
+  --home-star-border: #3f3f46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home-repo-star {
+    --home-star-bg: #2e2e36;
+    --home-star-border: #3f3f46;
+  }
+}
+
+:root[data-theme="dark"] .home-repo-star:hover,
+:root[data-theme="dark"] .home-repo-star:focus-visible {
+  --home-star-bg: #383842;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home-repo-star:hover,
+  :root:not([data-theme="light"]) .home-repo-star:focus-visible {
+    --home-star-bg: #383842;
+  }
+}
+
+.home-repo-star:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 2px;
+}
+
+.home-repo-star-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--paper-gold);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-repo-star:hover .home-repo-star-icon {
+  transform: rotate(-12deg) scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-repo-star,
+  .home-repo-star-icon {
+    transition: none;
+  }
+}
+
 .site-nav-login-form {
   display: inline-flex;
   margin: 0;
@@ -2474,7 +2568,7 @@ body.paper-body {
   position: relative;
   z-index: 1;
   margin-top: 40px;
-  background: var(--paper-glass-strong);
+  background: var(--paper-bg);
   border-top: 1px solid var(--paper-line);
 }
 
@@ -2685,6 +2779,13 @@ body.paper-body {
   }
 }
 
+@media (max-width: 920px) {
+  .home-repo-star {
+    top: 78px;
+    right: 24px;
+  }
+}
+
 @media (max-width: 640px) {
   .site-header {
     top: 8px;
@@ -2721,6 +2822,14 @@ body.paper-body {
     margin-left: 0;
     padding: 8px 13px;
     font-size: 12.5px;
+  }
+
+  .home-repo-star {
+    top: 104px;
+    right: 14px;
+    min-height: 32px;
+    padding: 6px 11px;
+    font-size: 12px;
   }
 
   .inbox-trigger {

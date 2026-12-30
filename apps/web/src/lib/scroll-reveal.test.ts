@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   initScrollReveal,
   REVEAL_DELAY_STEPS,
+  REVEAL_OBSERVER_THRESHOLD,
   type RevealObserver,
   type RevealRoot,
   type RevealTarget,
@@ -42,6 +43,12 @@ describe("revealWordPlan", () => {
     expect(revealWordPlan("   ", 4)).toEqual([]);
     expect(revealWordPlan("a b", Number.NaN)[0]?.from).toBe("down");
     expect(revealWordPlan("a b", -5)[0]?.delay).toBe(0);
+  });
+});
+
+describe("reveal observer configuration", () => {
+  it("uses a zero threshold so targets taller than the viewport can be revealed", () => {
+    expect(REVEAL_OBSERVER_THRESHOLD).toBe(0);
   });
 });
 

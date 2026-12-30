@@ -19,6 +19,7 @@ vi.mock("@/app/login/actions", () => ({
 import type { Viewer } from "@/lib/viewer";
 import { ExpChip } from "./ExpChip";
 import { ExploreProjectsButton } from "./ExploreProjectsButton";
+import { HomeRepoStarButton } from "./HomeRepoStarButton";
 import { NetFieldStage } from "./NetFieldStage";
 import { NotificationInbox, NotificationInboxPanelView } from "./NotificationInbox";
 import { PaperBackground } from "./PaperBackground";
@@ -78,6 +79,27 @@ describe("SiteHeader", () => {
     expect(html).toContain('class="site-nav-slider is-hidden"');
     expect(html).not.toContain("site-nav-link is-active");
     expect(html).not.toContain('aria-current="page"');
+  });
+
+  it("shows the GitHub star link only on the home route, outside the header", () => {
+    mocks.pathname = "/";
+    const star = clean(renderToStaticMarkup(createElement(HomeRepoStarButton)));
+    expect(star).toContain('class="home-repo-star"');
+    expect(star).toContain('href="https://github.com/anurag14-07/MUGEN"');
+    expect(star).toContain('target="_blank"');
+    expect(star).toContain('rel="noopener noreferrer"');
+    expect(star).toContain('aria-label="Give a star to MUGEN on GitHub (opens in a new tab)"');
+    expect(star).toContain('class="home-repo-star-icon"');
+    expect(star).toContain('class="home-repo-star-label"');
+    expect(star).toContain(">Give a star</span>");
+    expect(star).not.toContain('style="');
+
+    const header = clean(renderToStaticMarkup(createElement(SiteHeader)));
+    expect(header).not.toContain("home-repo-star");
+    expect(header).not.toContain("https://github.com/anurag14-07/MUGEN");
+
+    mocks.pathname = "/projects";
+    expect(renderToStaticMarkup(createElement(HomeRepoStarButton))).toBe("");
   });
 
   it("shows the avatar inbox trigger for a signed-in viewer", () => {

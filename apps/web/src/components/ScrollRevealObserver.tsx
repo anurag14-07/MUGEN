@@ -2,7 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { initScrollReveal, type RevealObserver } from "@/lib/scroll-reveal";
+import {
+  initScrollReveal,
+  REVEAL_OBSERVER_ROOT_MARGIN,
+  REVEAL_OBSERVER_THRESHOLD,
+  type RevealObserver,
+} from "@/lib/scroll-reveal";
 
 /**
  * Global client hook for CSS scroll reveals. It only toggles data attributes;
@@ -30,7 +35,10 @@ export function ScrollRevealObserver() {
             if (entry.isIntersecting) onIntersect(entry.target as HTMLElement);
           }
         },
-        { rootMargin: "0px 0px -12% 0px", threshold: 0.15 },
+        {
+          rootMargin: REVEAL_OBSERVER_ROOT_MARGIN,
+          threshold: REVEAL_OBSERVER_THRESHOLD,
+        },
       );
       return {
         observe: (target) => observer.observe(target),

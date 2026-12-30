@@ -187,6 +187,12 @@ describe("day-sky clouds and theme transition", () => {
   });
 });
 
+describe("footer surface", () => {
+  it("renders the footer on an opaque page-colored surface", () => {
+    expect(rulesFor(".paper-footer")).toContain("background: var(--paper-bg);");
+  });
+});
+
 describe("my-repo login glow panel and dashboard gate", () => {
   it("gives the signed-out login panel the same unboxed glow treatment as the submission form", () => {
     const base = rulesFor(

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
+import { HomeRepoStarButton } from "@/components/HomeRepoStarButton";
 import { PageEnter } from "@/components/PageEnter";
 import { PaperBackground } from "@/components/PaperBackground";
 import { PaperFooter } from "@/components/PaperFooter";
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Suspense fallback={<SiteHeader pending theme={theme} />}>
           <ViewerSiteHeader theme={theme} />
         </Suspense>
+        <HomeRepoStarButton />
         <main id="main" className="site-main">
           <PageEnter>{children}</PageEnter>
         </main>

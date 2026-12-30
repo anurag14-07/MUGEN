@@ -14,14 +14,21 @@ Provider projects, domains, secrets, alerts and backups are owner actions; the
 2026-12-26 production deployment is recorded below and in
 `docs/DECISIONS.md`.
 
-Production deployment status (2026-12-26): Vercel project `osquest` serves the
-provisional alias `https://osquest-ten.vercel.app`, Neon project `osquest`
-(`noisy-mouse-86681297`, Singapore) has all migrations applied, and Fly app
-`osquest-worker` (`sin`) builds, starts, registers all queues and passes
+Production deployment status (updated 2026-12-30): Vercel project `mugen`
+(renamed from `osquest`; scope `pe4rl-85`, root `apps/web`) serves the
+provisional alias `https://mugen-ten.vercel.app` (`SITE_URL` and the project's
+added domain both point there; the legacy `https://osquest-ten.vercel.app` alias
+still resolves to the same deployment). The GitHub OAuth app callback URL is
+`https://mugen-ten.vercel.app/api/auth/callback/github`, and `AUTH_REDIRECT_PROXY_URL`
+is no longer set in Production, so Auth.js sends GitHub the MUGEN callback
+directly. Neon project
+`osquest` (`noisy-mouse-86681297`, Singapore) has all migrations applied, and
+Fly app `osquest-worker` (`sin`) builds, starts, registers all queues and passes
 `/healthz`. The Fly trial account stops the machine after 5 minutes until
 billing is added at https://fly.io/trial (then start the machine again); the
 Cloudflare custom domain, preview/staging environments, Sentry DSN, alerts and
-backups remain owner actions. See `docs/DECISIONS.md` for the deployment record.
+backups remain owner actions. Git integration is not connected, so production
+deploys use the Vercel CLI. See `docs/DECISIONS.md` for the deployment record.
 
 ## Environments
 
@@ -30,7 +37,7 @@ backups remain owner actions. See `docs/DECISIONS.md` for the deployment record.
 | Local | `pnpm dev` (Next dev) | `pnpm dev` (tsx watch) | Docker Postgres `osquest_dev` + `osquest_test` | Development and integration tests. |
 | Preview | Vercel Preview per PR | Usually not deployed; optional one-off Fly/Railway app | Neon branch per PR (never production data) | UI review, Playwright smoke, header checks. |
 | Staging | Vercel project `osquest-staging` | Fly/Railway `osquest-worker-staging` | Neon branch/project `osquest-staging` with PITR | Migration rehearsal, full E2E, load test, alert drills. |
-| Production | Vercel project `osquest` | Fly/Railway `osquest-worker` | Neon production project with PITR | Real users. |
+| Production | Vercel project `mugen` | Fly/Railway `osquest-worker` | Neon production project with PITR | Real users. |
 
 Preview deployments **must not** use production secrets or the production
 database. Use a separate GitHub OAuth app (or preview callback URLs), a

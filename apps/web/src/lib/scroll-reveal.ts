@@ -14,6 +14,15 @@ export interface RevealWordPlanItem {
 export const REVEAL_DIRECTIONS: readonly RevealFrom[] = ["down", "left", "up", "right"] as const;
 export const REVEAL_DELAY_STEPS = 8;
 
+/**
+ * IntersectionObserver options for reveal targets. Threshold must stay at 0:
+ * a fractional threshold is a fraction of the target's own area, so a section
+ * taller than the viewport (for example the admin discovery list) can never
+ * satisfy it and stays hidden at opacity 0 forever.
+ */
+export const REVEAL_OBSERVER_ROOT_MARGIN = "0px 0px -12% 0px";
+export const REVEAL_OBSERVER_THRESHOLD = 0;
+
 /** Splits text into words with deterministic entrance directions and stagger slots. */
 export function revealWordPlan(text: string, start = 0): RevealWordPlanItem[] {
   const offset = Number.isFinite(start) ? Math.max(0, Math.trunc(start)) : 0;
