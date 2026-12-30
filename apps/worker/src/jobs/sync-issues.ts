@@ -69,9 +69,12 @@ function toUpsertRow(
 }
 
 /**
- * Fetches every open issue page first. Issues are only upserted/closed after a
- * COMPLETE successful fetch; a page-cap hit or a failed page records
- * `truncated: true` and leaves stored issues untouched.
+ * Fetches up to maxPages open issue pages. A complete fetch upserts every
+ * fetched issue and closes stored issues that are no longer open. A page-cap
+ * hit still upserts the collected issues so large repositories become visible,
+ * but records `truncated: true`, never closes absent issues, and skips
+ * manual-difficulty inference from the partial list. A failed page writes
+ * nothing and throws so the job retries.
  */
 export async function syncIssuesHandler(
   ctx: JobContext,
@@ -129,23 +132,18 @@ export async function syncIssuesHandler(
   }
 
   ctx.stats.pagesFetched = pagesFetched;
-  if (!complete) {
-    ctx.stats.truncated = true;
-    ctx.stats.itemsProcessed = 0;
-    return;
-  }
-
   const rows = collected.map((issue) => toUpsertRow(ctx, row.primaryLanguage, issue));
-  const manualDifficulty = readManualDifficultyHint(row.discoveryEvidence);
-  const { closed } = await upsertIssuesAndClose(ctx.pool, row.id, rows, ctx.now(), true, {
+  const manualDifficulty = complete ? readManualDifficultyHint(row.discoveryEvidence) : null;
+  const { closed } = await upsertIssuesAndClose(ctx.pool, row.id, rows, ctx.now(), complete, {
     aiEnabled: ctx.ai !== null,
     manualDifficulty,
   });
   ctx.stats.itemsProcessed = rows.length;
   ctx.stats.closed = closed;
-  ctx.stats.truncated = false;
+  ctx.stats.truncated = !complete;
 
   if (row.reviewState === "approved" && row.status === "listed") {
     await ctx.enqueue("rate-ai", { repoId: row.id }, { singletonKey: `rate-ai:${row.id}` });
   }
+  await ctx.revalidate(["home", "issues", "repo-page", `repo:${row.id}`], "sync-issues");
 }

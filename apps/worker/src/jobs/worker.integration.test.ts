@@ -384,7 +384,7 @@ describe.skipIf(!hasTestDb)("worker jobs (integration)", () => {
     expect(controlIssues.rows).toEqual([{ rating_state: "rated" }]);
   }, 60_000);
 
-  it("sync-issues: complete fetch closes absent, preserves manual/ai/calibrated ratings; truncated fetch does not", async () => {
+  it("sync-issues: complete fetch closes absent and preserves ratings; truncated fetch upserts collected without closing", async () => {
     const seeded = await seedRepo(handle, {});
     // Existing manual, stale heuristic, manual-rating, AI and calibrated issues.
     await handle.pool.query(
@@ -402,12 +402,12 @@ describe.skipIf(!hasTestDb)("worker jobs (integration)", () => {
     // Truncated: page cap hit, always hasNextPage.
     fake.issuePages.set("octocat/hello-world", [
       {
-        issues: [makeIssueFacts({ githubId: 9003n, number: 103 })],
+        issues: [makeIssueFacts({ githubId: 9003n, nodeId: "I_trunc_1", number: 103 })],
         hasNextPage: true,
         nextCursor: "c2",
       },
       {
-        issues: [makeIssueFacts({ githubId: 9004n, number: 104 })],
+        issues: [makeIssueFacts({ githubId: 9004n, nodeId: "I_trunc_2", number: 104 })],
         hasNextPage: true,
         nextCursor: "c3",
       },
@@ -418,14 +418,16 @@ describe.skipIf(!hasTestDb)("worker jobs (integration)", () => {
       pageSize: 1,
     });
     expect(truncatedStats.truncated).toBe(true);
+    expect(truncatedStats.itemsProcessed).toBe(2);
+    expect(truncatedStats.closed).toBe(0);
     let stale = await handle.pool.query(
       "SELECT state::text AS state FROM issues WHERE github_id = 9002",
     );
     expect((stale.rows[0] as { state: string }).state).toBe("open");
     let inserted = await handle.pool.query(
-      "SELECT COUNT(*)::int AS n FROM issues WHERE github_id = 9003",
+      "SELECT COUNT(*)::int AS n FROM issues WHERE github_id IN (9003, 9004)",
     );
-    expect((inserted.rows[0] as { n: number }).n).toBe(0);
+    expect((inserted.rows[0] as { n: number }).n).toBe(2);
 
     // Complete fetch: 9001, 9006, 9007 and 9008 returned with conflicting labels,
     // but manual/AI/calibrated ratings are preserved; 9002 absent -> closed.

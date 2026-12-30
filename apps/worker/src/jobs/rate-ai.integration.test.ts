@@ -1105,6 +1105,14 @@ describe.skipIf(!hasTestDb)("rate-ai (integration)", () => {
         data: { repoId: listed.id },
         options: { singletonKey: `rate-ai:${listed.id}` },
       },
+      {
+        name: "revalidate-web",
+        data: {
+          tags: ["home", "issues", "repo-page", `repo:${listed.id}`],
+          reason: "sync-issues",
+        },
+        options: {},
+      },
     ]);
     expect(fake.calls).toEqual([`issuesPage:${listed.fullName}`]);
   });
@@ -1355,6 +1363,14 @@ describe.skipIf(!hasTestDb)("rate-ai (integration)", () => {
         name: "rate-ai",
         data: { repoId: enabledRepo.id },
         options: { singletonKey: `rate-ai:${enabledRepo.id}` },
+      },
+      {
+        name: "revalidate-web",
+        data: {
+          tags: ["home", "issues", "repo-page", `repo:${enabledRepo.id}`],
+          reason: "sync-issues",
+        },
+        options: {},
       },
     ]);
   });
