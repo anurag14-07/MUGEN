@@ -48,9 +48,12 @@ describe("IssueDialog", () => {
     expect(html).toContain("Short excerpt with context.");
     expect(html).toContain('href="/repos/octocat/hello-world"');
     expect(html).toContain("1300 rating · 130 EXP");
-    expect(html).toContain("source: ai");
-    expect(html).toContain("Has tests");
-    expect(html).toContain("Touches core");
+    expect(html).toContain(
+      "Rated automatically from the issue&#x27;s title, labels, and description.",
+    );
+    expect(html).not.toContain("source: ai");
+    expect(html).not.toContain("Has tests");
+    expect(html).not.toContain("Touches core");
     expect(html).toContain("bug");
     expect(html).toContain("good first issue");
 
@@ -82,15 +85,29 @@ describe("IssueDialog", () => {
     expect(html).toContain("No EXP for this repo");
   });
 
-  it("falls back when no description or rating reasons were recorded", () => {
-    const html = renderToStaticMarkup(
+  it("falls back when no description was recorded and cleans Markdown bodies", () => {
+    const emptyHtml = renderToStaticMarkup(
       createElement(IssueDialog, {
         issue: { ...baseIssue, bodyExcerpt: null, ratingReasons: [] },
         onClose: () => undefined,
       }),
     );
 
-    expect(html).toContain("No description was recorded for this issue.");
-    expect(html).toContain("No rating explanation was recorded.");
+    expect(emptyHtml).toContain("No description was recorded for this issue.");
+    expect(emptyHtml).not.toContain("No rating explanation was recorded.");
+
+    const markdownHtml = renderToStaticMarkup(
+      createElement(IssueDialog, {
+        issue: {
+          ...baseIssue,
+          bodyExcerpt: "### Current Behavior\n\nThe `parser` broke.\n\n```java\nint x;\n```",
+        },
+        onClose: () => undefined,
+      }),
+    );
+    expect(markdownHtml).not.toContain("### Current Behavior");
+    expect(markdownHtml).not.toContain("```java");
+    expect(markdownHtml).not.toContain("<code>");
+    expect(markdownHtml).toContain("The parser broke.");
   });
 });

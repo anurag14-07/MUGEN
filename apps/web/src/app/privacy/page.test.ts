@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/site", () => ({
   canonicalUrl: (path: string) => `https://mugen.example${path}`,
   pageTitle: (page: string) => `${page} · MUGEN`,
+  SITE_NAME: "MUGEN",
+  SITE_TAGLINE: "Find a welcoming open-source repo.",
 }));
 
 import PrivacyPage from "./page";
@@ -34,6 +36,10 @@ describe("PrivacyPage", () => {
     expect(html).toContain("no analytics or advertising cookies");
     expect(html).toContain("cookie-free");
     expect(html).toContain("keyed HMAC digest");
+    expect(html).toContain("Vercel Web Analytics");
+    expect(html).toContain("https://vercel.com/legal/privacy-policy");
+    expect(html).not.toContain("loads no third-party trackers");
+    expect(html).toContain("Effective date: 1 January 2027");
     expect(html).not.toContain("email provider");
     expect(html).not.toContain("queued emails");
     expect(html).not.toContain("Placeholder");

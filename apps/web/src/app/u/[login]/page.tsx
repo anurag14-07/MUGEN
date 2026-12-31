@@ -15,7 +15,7 @@ import {
   formatPoints,
   tierForPoints,
 } from "@/lib/gamification";
-import { pageTitle } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +29,12 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
   const { login: rawLogin } = await params;
   const parsed = loginSchema.safeParse(rawLogin);
   const login = parsed.success ? parsed.data : "Profile";
-  return {
-    title: pageTitle(`${login} profile`),
+  return pageMetadata({
+    title: `${login} profile`,
     description: `EXP, tier, decorations and merged pull requests for ${login} on MUGEN.`,
+    path: `/u/${encodeURIComponent(login)}`,
     robots: { index: false, follow: true },
-  };
+  });
 }
 
 const KIND_LABELS: Readonly<Record<ProfileDecoration["kind"], string>> = {

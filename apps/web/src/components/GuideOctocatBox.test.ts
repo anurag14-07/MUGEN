@@ -118,11 +118,10 @@ describe("GuideOctocatBox", () => {
     expect(html).toContain("Popular repositories");
     expect(html.match(/class="guide-rec(?:"| )/g)?.length).toBe(1);
     expect(html.match(/class="guide-rec is-active"/g)?.length).toBe(1);
-    expect(html).toContain('href="/repos/acme/widget"');
+    expect(html).toContain('href="/repos/acme/widget#issue-issue-42"');
     expect(html).toContain("#17 · Fix the parser panic on empty input");
     expect(html).not.toContain("acme/gadget");
     expect(html).not.toContain("acme/rocket");
-    expect(html).not.toContain("#issue-");
     expect(html).not.toContain('href="https://github.com');
     // Old panel-only facts are not rendered in the compact companion footer.
     expect(html).not.toContain("rating 2 · 50 EXP");

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef } from "react";
 import type { IssueData } from "../lib/data";
 import { formatNumber, relativeTime } from "../lib/format";
+import { cleanIssueText, ratingSourceNote } from "../lib/issue-text";
 import { AssignIssueButton } from "./AssignIssueButton";
 
 interface IssueDialogProps {
@@ -25,7 +26,7 @@ export function IssueDialog({ issue, pointsEligible = true, onClose }: IssueDial
   const descriptionId = useId();
   const [owner, name] = issue.repoFullName.split("/", 2) as [string, string];
   const githubUrl = `https://github.com/${issue.repoFullName}/issues/${issue.number}`;
-  const description = issue.bodyExcerpt?.trim() ?? "";
+  const description = cleanIssueText(issue.bodyExcerpt);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -114,18 +115,12 @@ export function IssueDialog({ issue, pointsEligible = true, onClose }: IssueDial
             <span className="chip rating-chip">
               {issue.rating} rating · {issue.points} EXP
             </span>
-            <span className="issue-dialog-rating-source mono">source: {issue.ratingSource}</span>
           </div>
-          {issue.ratingReasons.length > 0 ? (
-            <ul className="issue-dialog-reasons">
-              {issue.ratingReasons.map((reason, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: server-rendered explanation list, never reordered; index disambiguates repeated text
-                <li key={`${reason}-${index}`}>{reason}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="issue-dialog-rating-empty">No rating explanation was recorded.</p>
-          )}
+          <p className="issue-dialog-rating-empty">{ratingSourceNote(issue.ratingSource)}</p>
+          <p className="issue-dialog-rating-empty">
+            EXP is one tenth of the rating and stays fixed once you claim.{" "}
+            <Link href="/how-points-work">How EXP works</Link>.
+          </p>
         </section>
 
         {issue.labels.length > 0 ? (

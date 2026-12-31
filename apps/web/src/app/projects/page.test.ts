@@ -28,6 +28,8 @@ vi.mock("@/components/ProjectCatalog", () => ({
 vi.mock("@/lib/site", () => ({
   pageTitle: (page: string) => `${page} · MUGEN`,
   canonicalUrl: (path: string) => `https://mugen.example${path}`,
+  SITE_NAME: "MUGEN",
+  SITE_TAGLINE: "Find a welcoming open-source repo.",
 }));
 
 import ProjectsPage, { metadata } from "./page";

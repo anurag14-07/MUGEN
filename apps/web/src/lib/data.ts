@@ -263,19 +263,3 @@ export async function getAllListedRepos(): Promise<RepoCardData[]> {
   }
   return all;
 }
-
-export async function getAllOpenIssues(max = 5000): Promise<IssueData[]> {
-  const all: IssueData[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 200; page += 1) {
-    const result = await listIssues(getDb(), {
-      state: "open",
-      limit: 50,
-      ...(cursor !== undefined ? { cursor } : {}),
-    });
-    all.push(...result.items.map(toIssue));
-    if (result.nextCursor === null || all.length >= max) break;
-    cursor = result.nextCursor;
-  }
-  return all.slice(0, max);
-}

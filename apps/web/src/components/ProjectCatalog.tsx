@@ -3,6 +3,7 @@ import { Pagination } from "@/components/Pagination";
 import { getCatalogPage, type RepoCardData } from "@/lib/data";
 import { REPOS_PAGE_SIZE, type RepoCatalogParams } from "@/lib/filters";
 import { formatNumber, languageColorClass } from "@/lib/format";
+import { isInvalidCursorError } from "@/lib/invalid-cursor";
 import { repoDetailHref } from "@/lib/repo-explorer";
 
 function catalogQuery(params: RepoCatalogParams): Parameters<typeof getCatalogPage>[0] {
@@ -57,9 +58,14 @@ function ProjectCard({ repo, index }: Readonly<{ repo: RepoCardData; index: numb
               <span aria-hidden="true">★</span> {formatNumber(repo.stars)}
               <span className="visually-hidden"> stars</span>
             </span>
-            <span className={repo.beginnerIssueCount > 0 ? "paper-accent" : undefined}>
-              {repo.beginnerIssueCount} starter
-            </span>
+            {repo.beginnerIssueCount > 0 ? (
+              <span className="paper-accent">
+                {formatNumber(repo.beginnerIssueCount)} good first{" "}
+                {repo.beginnerIssueCount === 1 ? "issue" : "issues"}
+              </span>
+            ) : repo.openIssuesCount === 0 ? (
+              <span>No open issues</span>
+            ) : null}
             {repo.licenseSpdx !== null ? <span>{repo.licenseSpdx}</span> : null}
           </span>
         </div>
@@ -93,8 +99,7 @@ export async function ProjectsResults({ params }: Readonly<{ params: RepoCatalog
   try {
     page = await getCatalogPage(catalogQuery(params));
   } catch (error) {
-    const isInvalidCursor = error instanceof Error && error.name === "InvalidCursorError";
-    if (!isInvalidCursor || params.cursor === undefined) throw error;
+    if (!isInvalidCursorError(error) || params.cursor === undefined) throw error;
     page = await getCatalogPage(catalogQuery({ ...params, cursor: undefined }));
   }
 

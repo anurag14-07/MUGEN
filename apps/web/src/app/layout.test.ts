@@ -23,13 +23,14 @@ vi.mock("next/link", () => ({
   },
 }));
 vi.mock("@/lib/site", () => ({
+  canonicalUrl: (path: string) => `http://localhost:3000${path}`,
   pageTitle: (page: string) => `${page} · MUGEN`,
   SITE_NAME: "MUGEN",
   SITE_TAGLINE: "Find a welcoming open-source repo.",
   siteUrl: () => "http://localhost:3000",
 }));
 
-import RootLayout from "./layout";
+import RootLayout, { metadata } from "./layout";
 
 const page = createElement("p", null, "Page content");
 
@@ -44,6 +45,17 @@ beforeEach(() => {
 });
 
 describe("RootLayout", () => {
+  it("publishes the site Open Graph image for social previews", () => {
+    expect(metadata.openGraph?.images).toEqual([
+      {
+        url: "http://localhost:3000/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "MUGEN — Find a welcoming open-source repo.",
+      },
+    ]);
+  });
+
   it("awaits connection and renders the shell without waiting on the viewer lookup", async () => {
     const html = renderToString(await RootLayout({ children: page }));
 

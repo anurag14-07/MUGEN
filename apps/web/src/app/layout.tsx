@@ -11,7 +11,7 @@ import { PaperFooter } from "@/components/PaperFooter";
 import { ScrollRevealObserver } from "@/components/ScrollRevealObserver";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ViewerFooterAdminLink, ViewerSiteHeader } from "@/components/ViewerChrome";
-import { pageTitle, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
+import { canonicalUrl, pageTitle, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
 import { parseTheme, THEME_COOKIE_NAME } from "@/lib/theme";
 import "./globals.css";
 import "./paper.css";
@@ -26,6 +26,14 @@ export const metadata: Metadata = {
     url: siteUrl(),
     siteName: SITE_NAME,
     type: "website",
+    images: [
+      {
+        url: canonicalUrl("/opengraph-image"),
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+      },
+    ],
   },
   robots: { index: true, follow: true },
 };

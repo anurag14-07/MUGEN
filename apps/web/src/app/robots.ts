@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/", "/admin"],
     },
-    sitemap: [canonicalUrl("/sitemap/repos.xml"), canonicalUrl("/sitemap/issues.xml")],
+    sitemap: [canonicalUrl("/sitemap/repos.xml")],
   };
 }

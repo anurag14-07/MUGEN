@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { getAllListedRepos, getAllOpenIssues } from "@/lib/data";
+import { getAllListedRepos } from "@/lib/data";
 import { canonicalUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export function generateSitemaps(): Array<{ id: string }> {
-  return [{ id: "repos" }, { id: "issues" }];
+  return [{ id: "repos" }];
 }
 
 export default async function sitemap({
@@ -13,20 +13,7 @@ export default async function sitemap({
 }: {
   id: Promise<string>;
 }): Promise<MetadataRoute.Sitemap> {
-  const resolvedId = await id;
-  if (resolvedId === "issues") {
-    const issues = await getAllOpenIssues();
-    return issues.map((issue) => {
-      const [owner, name] = issue.repoFullName.split("/", 2) as [string, string];
-      return {
-        url: `${canonicalUrl(`/repos/${owner}/${name}`)}#issue-${issue.id}`,
-        lastModified: issue.githubUpdatedAt,
-        changeFrequency: "daily" as const,
-        priority: 0.6,
-      };
-    });
-  }
-
+  await id;
   const repos = await getAllListedRepos();
   return [
     { url: canonicalUrl("/"), changeFrequency: "daily" as const, priority: 1 },

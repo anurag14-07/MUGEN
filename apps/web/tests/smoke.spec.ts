@@ -7,6 +7,12 @@ test("home renders seeded repos", async ({ page }) => {
   await expect(page.getByText(/seed-repo/)).not.toHaveCount(0);
 });
 
+test("unknown repositories return an HTTP 404", async ({ request }) => {
+  const response = await request.get("/repos/ghost/nope");
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toContain("Not found");
+});
+
 test("catalog operators filter by language via URL", async ({ page }) => {
   await page.goto("/projects?language=TypeScript");
   await expect(page).toHaveURL(/language=TypeScript/);

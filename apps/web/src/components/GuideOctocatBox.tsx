@@ -363,7 +363,11 @@ export function GuideOctocatBox({ items }: GuideOctocatBoxProps) {
           </div>
         </div>
 
-        <Link key={active.key} className="guide-rec is-active" href={active.href}>
+        <Link
+          key={active.key}
+          className="guide-rec is-active"
+          href={active.issue?.href ?? active.href}
+        >
           <span className="guide-rec-dot" aria-hidden="true" />
           <span className="guide-rec-copy">
             <span className="guide-rec-name">{active.title}</span>

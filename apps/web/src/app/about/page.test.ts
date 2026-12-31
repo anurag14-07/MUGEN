@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/site", () => ({
   canonicalUrl: (path: string) => `https://mugen.example${path}`,
   pageTitle: (page: string) => `${page} · MUGEN`,
+  SITE_NAME: "MUGEN",
+  SITE_TAGLINE: "Find a welcoming open-source repo.",
 }));
 
 import AboutPage from "./page";

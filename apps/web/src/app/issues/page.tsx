@@ -8,19 +8,63 @@ import { RevealWords } from "@/components/RevealWords";
 import { getFacets, getIssuesExplorer } from "@/lib/data";
 import {
   ISSUES_PAGE_SIZE,
+  type IssuesExplorerParams,
   parseIssuesExplorerParams,
   ratingRangeBounds,
   type SearchParamsInput,
 } from "@/lib/filters";
 import { repoAgeDays } from "@/lib/format";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { isInvalidCursorError } from "@/lib/invalid-cursor";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("Issues"),
+export const metadata: Metadata = pageMetadata({
+  title: "Issues",
   description:
     "Browse open issues across hand-curated repositories. Filter by rating band, language, label and EXP.",
-  alternates: { canonical: canonicalUrl("/issues") },
-};
+  path: "/issues",
+});
+
+type IssuesPage = Awaited<ReturnType<typeof getIssuesExplorer>>;
+
+interface RatingBounds {
+  readonly minRating?: number;
+  readonly maxRating?: number;
+}
+
+function issuesQuery(
+  params: IssuesExplorerParams,
+  bounds: RatingBounds,
+  cursor: string | undefined,
+): Parameters<typeof getIssuesExplorer>[0] {
+  return {
+    state: "open",
+    limit: ISSUES_PAGE_SIZE,
+    sort: params.sort,
+    ...(bounds.minRating !== undefined ? { minRating: bounds.minRating } : {}),
+    ...(bounds.maxRating !== undefined ? { maxRating: bounds.maxRating } : {}),
+    ...(params.language !== undefined ? { language: params.language } : {}),
+    ...(params.label !== undefined ? { label: params.label } : {}),
+    ...(cursor !== undefined ? { cursor } : {}),
+  };
+}
+
+async function loadIssues(
+  params: IssuesExplorerParams,
+  bounds: RatingBounds,
+): Promise<{ readonly page: IssuesPage; readonly invalidCursor: boolean }> {
+  try {
+    return {
+      page: await getIssuesExplorer(issuesQuery(params, bounds, params.cursor)),
+      invalidCursor: false,
+    };
+  } catch (error) {
+    if (!isInvalidCursorError(error) || params.cursor === undefined) throw error;
+    return {
+      page: await getIssuesExplorer(issuesQuery(params, bounds, undefined)),
+      invalidCursor: true,
+    };
+  }
+}
 
 // Queries (2): listIssues(filters, limit 30) + facet languages.
 export default async function IssuesPage({
@@ -28,19 +72,13 @@ export default async function IssuesPage({
 }: Readonly<{ searchParams: Promise<SearchParamsInput> }>) {
   const params = parseIssuesExplorerParams(await searchParams);
   const bounds = ratingRangeBounds(params.rating);
-  const [page, facets] = await Promise.all([
-    getIssuesExplorer({
-      state: "open",
-      limit: ISSUES_PAGE_SIZE,
-      sort: params.sort,
-      ...(bounds.minRating !== undefined ? { minRating: bounds.minRating } : {}),
-      ...(bounds.maxRating !== undefined ? { maxRating: bounds.maxRating } : {}),
-      ...(params.language !== undefined ? { language: params.language } : {}),
-      ...(params.label !== undefined ? { label: params.label } : {}),
-      ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
-    }),
-    getFacets(),
-  ]);
+  const [loaded, facets] = await Promise.all([loadIssues(params, bounds), getFacets()]);
+  const { page, invalidCursor } = loaded;
+  const hasActiveFilters =
+    params.rating !== undefined ||
+    params.language !== undefined ||
+    params.label !== undefined ||
+    params.sort !== "updated";
 
   return (
     <div className="shell">
@@ -94,17 +132,39 @@ export default async function IssuesPage({
         </label>
       </FilterForm>
 
+      <h2 id="issues-results-heading" className="visually-hidden">
+        Open issues
+      </h2>
+
+      {invalidCursor ? (
+        <div className="notice" role="status">
+          That page link was no longer valid, so we started from the top of the issue explorer.
+        </div>
+      ) : null}
+
       {page.items.length === 0 ? (
         <div className="empty-state" data-reveal="card" suppressHydrationWarning>
-          <h2>No issues match those filters</h2>
-          <p>Try a wider rating band or a different label.</p>
-          <p>
-            <Link href="/issues">Clear all filters</Link>
-          </p>
+          {hasActiveFilters ? (
+            <>
+              <h2>No issues match those filters</h2>
+              <p>Try a wider rating band or a different label.</p>
+              <p>
+                <Link href="/issues">Clear all filters</Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>No open issues yet</h2>
+              <p>
+                Open issues appear here as curated repositories sync from GitHub.{" "}
+                <Link href="/projects">Browse projects</Link>.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>
-          <ul className="issue-list">
+          <ul className="issue-list" aria-labelledby="issues-results-heading">
             {page.items.map((issue, index) => {
               const eligible =
                 repoAgeDays(issue.repoGithubCreatedAt) >= MIN_REPO_AGE_DAYS &&

@@ -233,3 +233,26 @@ describe("my-repo login glow panel and dashboard gate", () => {
     ).toContain("animation: metallic-blue-shine 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;");
   });
 });
+
+describe("mobile navigation", () => {
+  it("keeps every nav link visible with compact touch targets on narrow screens", () => {
+    expect(css).not.toContain('.site-nav-link[href="/about"]');
+
+    const mobileStart = css.indexOf("@media (max-width: 640px)");
+    const narrowStart = css.indexOf("@media (max-width: 380px)");
+    const reducedStart = css.indexOf("@media (prefers-reduced-motion: reduce)", narrowStart);
+    expect(mobileStart).toBeGreaterThan(-1);
+    expect(narrowStart).toBeGreaterThan(mobileStart);
+    expect(reducedStart).toBeGreaterThan(narrowStart);
+
+    const mobile = css.slice(mobileStart, narrowStart);
+    expect(mobile).toMatch(/\.site-nav-link\s*\{[^}]*min-height:\s*44px;/);
+    expect(mobile).toMatch(/\.site-nav-cta\s*\{[^}]*min-height:\s*44px;/);
+
+    const narrow = css.slice(narrowStart, reducedStart);
+    expect(narrow).toMatch(/\.site-nav-link\s*\{[^}]*min-height:\s*44px;/);
+    expect(narrow).toMatch(/\.site-nav-link\s*\{[^}]*padding:\s*6px 6px;/);
+    expect(narrow).toMatch(/\.site-nav-link\s*\{[^}]*font-size:\s*11\.5px;/);
+    expect(narrow).not.toContain("display: none");
+  });
+});

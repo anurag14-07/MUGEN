@@ -2793,6 +2793,7 @@ body.paper-body {
   }
 
   .site-nav-brand {
+    min-height: 44px;
     padding: 4px 8px 4px 4px;
     font-size: 16px;
   }
@@ -2808,11 +2809,13 @@ body.paper-body {
   }
 
   .site-nav-link {
+    min-height: 44px;
     padding: 6px 10px;
     font-size: 12.5px;
   }
 
   .site-nav-cta {
+    min-height: 44px;
     margin-left: 0;
     padding: 8px 13px;
     font-size: 12.5px;
@@ -2929,16 +2932,18 @@ body.paper-body {
 }
 
 @media (max-width: 380px) {
-  .site-nav-link {
-    padding: 6px 8px;
-    font-size: 12px;
+  .site-nav-links {
+    gap: 0;
   }
 
-  .site-nav-link[href="/about"] {
-    display: none;
+  .site-nav-link {
+    min-height: 44px;
+    padding: 6px 6px;
+    font-size: 11.5px;
   }
 
   .site-nav-cta {
+    min-height: 44px;
     padding: 7px 10px;
     font-size: 12px;
   }

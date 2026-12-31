@@ -13,14 +13,14 @@ import {
   type SearchParamsInput,
 } from "@/lib/filters";
 import { formatNumber } from "@/lib/format";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("Projects"),
+export const metadata: Metadata = pageMetadata({
+  title: "Projects",
   description:
     "Search and filter hand-curated open-source repositories by language, topic, license, activity, and beginner-friendly issues.",
-  alternates: { canonical: canonicalUrl("/projects") },
-};
+  path: "/projects",
+});
 
 const ACTIVE_FILTER_LABELS: Readonly<Record<string, string>> = {
   q: "Search",

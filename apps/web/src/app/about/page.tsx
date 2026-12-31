@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RevealWords } from "@/components/RevealWords";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("About"),
+export const metadata: Metadata = pageMetadata({
+  title: "About",
   description:
     "What MUGEN is, how repositories are curated, how EXP works, how to share your own project, and how in-app notifications keep you posted.",
-  alternates: { canonical: canonicalUrl("/about") },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -55,10 +55,10 @@ export default function AboutPage() {
         Claims and EXP
       </h2>
       <p data-reveal="rise" suppressHydrationWarning>
-        Browsing is free and needs no account. When you find an issue you want to solve, “Work on
-        this” starts a claim after GitHub login. When your pull request merges and closes the issue,
-        you earn the EXP frozen on that claim. Ratings, tiers, and leaderboard positions reward
-        merged results, and the full rules live on the{" "}
+        Browsing is free and needs no account. When you find an issue you want to solve, “Assign
+        issue” starts a claim after GitHub login. When your pull request merges and closes the
+        issue, you earn the EXP frozen on that claim. Ratings, milestones, and leaderboard positions
+        reward merged results, and the full rules live on the{" "}
         <Link href="/how-points-work">How EXP works</Link> page.
       </p>
 

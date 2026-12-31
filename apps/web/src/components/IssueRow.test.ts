@@ -59,6 +59,20 @@ describe("IssueRow", () => {
     expect(html).not.toContain("Details");
   });
 
+  it("renders a cleaned excerpt without raw Markdown", () => {
+    const html = renderToStaticMarkup(
+      createElement(IssueRow, {
+        issue: { ...baseIssue, bodyExcerpt: "### Steps\n\n- Run `pnpm test`\n- See **logs**" },
+      }),
+    );
+
+    expect(html).toContain("Steps");
+    expect(html).toContain("Run pnpm test");
+    expect(html).toContain("See logs");
+    expect(html).not.toContain("###");
+    expect(html).not.toContain("`pnpm test`");
+  });
+
   it("marks repos that are not eligible for EXP", () => {
     const html = renderToStaticMarkup(
       createElement(IssueRow, { issue: baseIssue, pointsEligible: false }),

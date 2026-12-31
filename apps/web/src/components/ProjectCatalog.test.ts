@@ -91,7 +91,8 @@ describe("ProjectsResults", () => {
     expect(html).toContain("octocat/hello-world");
     expect(html).toContain("Great for newcomers");
     expect(html).toContain("1.2K");
-    expect(html).toContain("3 starter");
+    expect(html).toContain("3 good first issues");
+    expect(html).not.toContain("starter");
     expect(html).toContain("MIT");
     expect(html).toContain("First page");
     expect(html).toContain("Next page");

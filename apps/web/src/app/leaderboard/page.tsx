@@ -1,9 +1,4 @@
-import {
-  InvalidCursorError,
-  type LeaderboardEntry,
-  type LeaderboardLanguageOption,
-  type Page,
-} from "@osquest/db";
+import type { LeaderboardEntry, LeaderboardLanguageOption, Page } from "@osquest/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JumpToMe } from "@/components/JumpToMe";
@@ -21,13 +16,15 @@ import {
   parseLeaderboardParams,
 } from "@/lib/gamification";
 import { getCachedLeaderboardLanguages, getCachedLeaderboardPage } from "@/lib/gamification-data";
-import { pageTitle } from "@/lib/site";
+import { isInvalidCursorError } from "@/lib/invalid-cursor";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("Leaderboard"),
+export const metadata: Metadata = pageMetadata({
+  title: "Leaderboard",
   description:
     "See MUGEN contributors ranked by EXP earned from merged pull requests that close claimed open-source issues.",
-};
+  path: "/leaderboard",
+});
 
 /**
  * Leaderboard reads are cached for a short window over materialized views.
@@ -54,10 +51,7 @@ async function loadLeaderboard(params: LeaderboardParams): Promise<LoadedLeaderb
   try {
     return { page: await getCachedLeaderboardPage(params), invalidCursor: false };
   } catch (error) {
-    const isInvalidCursor =
-      error instanceof InvalidCursorError ||
-      (error instanceof Error && error.name === "InvalidCursorError");
-    if (!isInvalidCursor || params.cursor === undefined) throw error;
+    if (!isInvalidCursorError(error) || params.cursor === undefined) throw error;
     const firstPage: LeaderboardParams = {
       period: params.period,
       ...(params.period === "monthly" && params.month !== undefined ? { month: params.month } : {}),

@@ -14,8 +14,8 @@ const WHAT_POINTS = [
     body: "The site owner checks each project before it is listed. Nothing is scraped or added automatically.",
   },
   {
-    title: "Open issues are rated for difficulty",
-    body: "Each starter issue has a rating, so its difficulty tier and expected effort are visible before you commit.",
+    title: "Open issues carry a clear rating",
+    body: "Each issue has a rating from 500 to 2500, so you can judge the expected effort before you commit.",
   },
   {
     title: "Claims take one click with GitHub",
@@ -65,7 +65,7 @@ const FALLBACK_ITEMS: readonly GuideOctocatItem[] = [
     key: "guide-points",
     kind: "guide",
     title: "See how EXP works",
-    body: "Read how issue ratings, difficulty tiers and merged-work rewards fit together.",
+    body: "Read how issue ratings, EXP and merged-work rewards fit together.",
     meta: "Guide",
     href: "/how-points-work",
     cta: "Read the guide",

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { IssueData } from "../lib/data";
 import { formatNumber, relativeTime } from "../lib/format";
+import { cleanIssueText } from "../lib/issue-text";
 import { IssueDialog } from "./IssueDialog";
 
 interface IssueRowProps {
@@ -19,6 +20,8 @@ export function IssueRow({ issue, showRepo = false, pointsEligible = true }: Iss
     setOpen(false);
     triggerRef.current?.focus();
   };
+
+  const excerpt = cleanIssueText(issue.bodyExcerpt, 240);
 
   return (
     <>
@@ -37,9 +40,7 @@ export function IssueRow({ issue, showRepo = false, pointsEligible = true }: Iss
               {issue.title}
             </button>
           </h3>
-          {issue.bodyExcerpt !== null && issue.bodyExcerpt.length > 0 ? (
-            <p className="issue-excerpt">{issue.bodyExcerpt}</p>
-          ) : null}
+          {excerpt.length > 0 ? <p className="issue-excerpt">{excerpt}</p> : null}
           {!pointsEligible ? <p className="issue-excerpt mono">No EXP for this repo</p> : null}
           <ul className="issue-meta mono" aria-label="Issue facts">
             <li>#{issue.number}</li>

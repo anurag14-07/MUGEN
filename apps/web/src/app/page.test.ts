@@ -231,8 +231,7 @@ describe("HomePage", () => {
     ]);
     const html = clean(renderToStaticMarkup(await HomePage()));
     expect(html).toContain("#17 · Fix the parser panic on empty input");
-    expect(html).toContain('href="/repos/acme/widget"');
-    expect(html).not.toContain('href="/repos/acme/widget#issue-');
+    expect(html).toContain('href="/repos/acme/widget#issue-issue-42"');
     expect(html).toContain("Issue #17 is open");
     expect(html).not.toContain("No rated open issue right now");
   });

@@ -8,45 +8,72 @@ import { IssueRow } from "@/components/IssueRow";
 import { MaintainerAvatars } from "@/components/MaintainerAvatars";
 import { Pagination } from "@/components/Pagination";
 import { RevealWords } from "@/components/RevealWords";
-import { getRepoPage } from "@/lib/data";
-import { parseRepoIssuesParams, type SearchParamsInput } from "@/lib/filters";
+import { getRepoPage, type RepoDetailData } from "@/lib/data";
+import {
+  parseRepoIssuesParams,
+  type RepoIssuesParams,
+  type SearchParamsInput,
+} from "@/lib/filters";
 import { formatDate, formatNumber, relativeTime, repoAgeDays } from "@/lib/format";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { isInvalidCursorError } from "@/lib/invalid-cursor";
+import { pageMetadata } from "@/lib/metadata";
+import { SYNCED_OPEN_ISSUES_LIMIT } from "@/lib/sync";
 
 interface RepoPageProps {
   readonly params: Promise<{ owner: string; name: string }>;
   readonly searchParams: Promise<SearchParamsInput>;
 }
 
+async function loadRepoPage(
+  owner: string,
+  name: string,
+  filters: RepoIssuesParams,
+): Promise<{ readonly repo: RepoDetailData | null; readonly invalidCursor: boolean }> {
+  try {
+    return { repo: await getRepoPage(owner, name, filters), invalidCursor: false };
+  } catch (error) {
+    if (!isInvalidCursorError(error) || filters.cursor === undefined) throw error;
+    const withoutCursor: RepoIssuesParams = {
+      sort: filters.sort,
+      ...(filters.rating !== undefined ? { rating: filters.rating } : {}),
+      ...(filters.label !== undefined ? { label: filters.label } : {}),
+    };
+    return { repo: await getRepoPage(owner, name, withoutCursor), invalidCursor: true };
+  }
+}
+
 export async function generateMetadata({ params }: RepoPageProps): Promise<Metadata> {
   const { owner, name } = await params;
   const repo = await getRepoPage(owner, name, { sort: "updated" });
   if (repo === null || repo.status !== "listed") {
-    return { title: pageTitle("Repository not found") };
+    notFound();
   }
   const description = repo.summary ?? repo.description ?? `${repo.fullName} on MUGEN`;
-  return {
-    title: pageTitle(repo.fullName),
+  const path = `/repos/${repo.owner}/${repo.name}`;
+  return pageMetadata({
+    title: repo.fullName,
     description,
-    alternates: { canonical: canonicalUrl(`/repos/${repo.owner}/${repo.name}`) },
-    openGraph: {
-      title: repo.fullName,
-      description,
-      url: canonicalUrl(`/repos/${repo.owner}/${repo.name}`),
-      type: "website",
-    },
-  };
+    path,
+    imagePath: `${path}/opengraph-image`,
+    imageAlt: `${repo.fullName} on MUGEN`,
+  });
 }
 
 // Queries (2, tag-cached): getRepoWithIssues(repo+maintainers/beginner agg, issues).
 export default async function RepoPage({ params, searchParams }: RepoPageProps) {
   const { owner, name } = await params;
   const filters = parseRepoIssuesParams(await searchParams);
-  const repo = await getRepoPage(owner, name, filters);
+  const { repo, invalidCursor } = await loadRepoPage(owner, name, filters);
   if (repo === null || repo.status !== "listed") {
     notFound();
   }
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const repoPath = `/repos/${repo.owner}/${repo.name}`;
+  const issuesUrl = `https://github.com/${repo.fullName}/issues`;
+  const hasActiveFilters =
+    filters.rating !== undefined || filters.label !== undefined || filters.sort !== "updated";
+  const syncedLimit = SYNCED_OPEN_ISSUES_LIMIT.toLocaleString("en-US");
+  const exceedsSyncLimit = repo.openIssuesCount > SYNCED_OPEN_ISSUES_LIMIT;
 
   const ageDays = repoAgeDays(repo.githubCreatedAt);
   const tooYoung = ageDays < MIN_REPO_AGE_DAYS;
@@ -153,6 +180,10 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         <a href={`https://github.com/${repo.fullName}`} target="_blank" rel="noreferrer">
           View on GitHub
         </a>
+        {" · "}
+        <a href={issuesUrl} target="_blank" rel="noreferrer">
+          Issues on GitHub
+        </a>
         {repo.isArchived ? " · Archived on GitHub" : ""}
         {repo.isFork ? " · Fork" : ""}
       </p>
@@ -162,89 +193,132 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         <MaintainerAvatars maintainers={repo.maintainers} />
       </section>
 
-      <section aria-labelledby="beginner-heading" data-reveal="rise" suppressHydrationWarning>
-        <h2 id="beginner-heading">Good for beginners</h2>
-        <ul>
-          <li>
-            <strong className="mono">{repo.beginnerIssueCount}</strong> open issue
-            {repo.beginnerIssueCount === 1 ? "" : "s"} labelled “good first issue”.
-          </li>
-          <li>
-            Last pushed {relativeTime(repo.pushedAt)} ({formatDate(repo.pushedAt)}).
-          </li>
-          <li>{repo.licenseSpdx ? `${repo.licenseSpdx} licensed.` : "License not recorded."}</li>
-        </ul>
-        <p className="maintainer-source">
-          Response-time and setup notes appear here once the worker records them.
-        </p>
-      </section>
+      {repo.beginnerIssueCount > 0 ? (
+        <section aria-labelledby="beginner-heading" data-reveal="rise" suppressHydrationWarning>
+          <h2 id="beginner-heading">Good for beginners</h2>
+          <ul>
+            <li>
+              <strong className="mono">{repo.beginnerIssueCount}</strong> open issue
+              {repo.beginnerIssueCount === 1 ? "" : "s"} labelled “good first issue”.
+            </li>
+            <li>
+              Last pushed {relativeTime(repo.pushedAt)} ({formatDate(repo.pushedAt)}).
+            </li>
+            <li>{repo.licenseSpdx ? `${repo.licenseSpdx} licensed.` : "License not recorded."}</li>
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="issues-heading">
         <h2 id="issues-heading" data-reveal="rise" suppressHydrationWarning>
           Open issues
         </h2>
-        <FilterForm action={`/repos/${repo.owner}/${repo.name}`}>
-          <label className="filter-field">
-            Rating
-            <select name="rating" defaultValue={filters.rating ?? ""}>
-              <option value="">Any</option>
-              {RATING_RANGES.map((range) => (
-                <option key={range.key} value={range.key}>
-                  {range.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="filter-field">
-            Label
-            <input
-              type="search"
-              name="label"
-              defaultValue={filters.label ?? ""}
-              placeholder="e.g. documentation"
-            />
-          </label>
-          <label className="filter-field">
-            Sort
-            <select name="sort" defaultValue={filters.sort}>
-              <option value="updated">Recently updated</option>
-              <option value="newest">Newest first</option>
-              <option value="discussed">Most discussed</option>
-              <option value="rating">Highest rating</option>
-            </select>
-          </label>
-        </FilterForm>
+        {exceedsSyncLimit ? (
+          <p className="notice" role="note">
+            GitHub reports {repo.openIssuesCount.toLocaleString("en-US")} open issues. MUGEN syncs
+            up to the {syncedLimit} most recently updated ones;{" "}
+            <a href={issuesUrl} target="_blank" rel="noreferrer">
+              see the rest on GitHub
+            </a>
+            .
+          </p>
+        ) : null}
 
-        {repo.issues.length === 0 ? (
+        {repo.issues.length === 0 && !hasActiveFilters ? (
           <div className="empty-state" data-reveal="card" suppressHydrationWarning>
-            <p>No open issues match those filters.</p>
-            <p>
-              <Link href={`/repos/${repo.owner}/${repo.name}`}>Clear filters</Link>
-            </p>
+            {repo.openIssuesCount === 0 ? (
+              <>
+                <h2>No open issues</h2>
+                <p>This repository has no open issues on GitHub right now.</p>
+              </>
+            ) : (
+              <>
+                <h2>No issues to show yet</h2>
+                <p>
+                  No open issues are available to show yet. MUGEN syncs issues from GitHub in the
+                  background;{" "}
+                  <a href={issuesUrl} target="_blank" rel="noreferrer">
+                    check GitHub
+                  </a>{" "}
+                  for the full list.
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <>
-            <ul className="issue-list">
-              {repo.issues.map((issue, index) => (
-                <li
-                  key={issue.id}
-                  className={`reveal-delay-${index % 8}`}
-                  data-reveal="card"
-                  suppressHydrationWarning
-                >
-                  <IssueRow issue={issue} pointsEligible={repo.pointsEligible} />
-                </li>
-              ))}
-            </ul>
-            <Pagination
-              path={`/repos/${repo.owner}/${repo.name}`}
-              params={{
-                rating: filters.rating,
-                label: filters.label,
-                sort: filters.sort === "updated" ? undefined : filters.sort,
-              }}
-              nextCursor={repo.nextCursor}
-            />
+            <FilterForm action={repoPath}>
+              <label className="filter-field">
+                Rating
+                <select name="rating" defaultValue={filters.rating ?? ""}>
+                  <option value="">Any</option>
+                  {RATING_RANGES.map((range) => (
+                    <option key={range.key} value={range.key}>
+                      {range.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="filter-field">
+                Label
+                <input
+                  type="search"
+                  name="label"
+                  defaultValue={filters.label ?? ""}
+                  placeholder="e.g. documentation"
+                />
+              </label>
+              <label className="filter-field">
+                Sort
+                <select name="sort" defaultValue={filters.sort}>
+                  <option value="updated">Recently updated</option>
+                  <option value="newest">Newest first</option>
+                  <option value="discussed">Most discussed</option>
+                  <option value="rating">Highest rating</option>
+                </select>
+              </label>
+            </FilterForm>
+
+            {invalidCursor ? (
+              <div className="notice" role="status">
+                That page link was no longer valid, so we started from the top of this
+                repository&apos;s open issues.
+              </div>
+            ) : null}
+
+            {repo.issues.length === 0 ? (
+              <div className="empty-state" data-reveal="card" suppressHydrationWarning>
+                <h2>No issues match those filters</h2>
+                <p>Try a wider rating band or a different label.</p>
+                <p>
+                  <Link href={repoPath}>Clear filters</Link>
+                </p>
+              </div>
+            ) : (
+              <>
+                <ul className="issue-list">
+                  {repo.issues.map((issue, index) => (
+                    <li
+                      key={issue.id}
+                      className={`reveal-delay-${index % 8}`}
+                      data-reveal="card"
+                      suppressHydrationWarning
+                    >
+                      <IssueRow issue={issue} pointsEligible={repo.pointsEligible} />
+                    </li>
+                  ))}
+                </ul>
+                <Pagination
+                  path={repoPath}
+                  params={{
+                    rating: filters.rating,
+                    label: filters.label,
+                    sort: filters.sort === "updated" ? undefined : filters.sort,
+                  }}
+                  nextCursor={repo.nextCursor}
+                />
+              </>
+            )}
           </>
         )}
       </section>

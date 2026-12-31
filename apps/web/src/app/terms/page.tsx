@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RevealWords } from "@/components/RevealWords";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("Terms"),
+export const metadata: Metadata = pageMetadata({
+  title: "Terms",
   description:
     "The plain-language rules for using MUGEN, claiming issues, earning EXP, and submitting repositories.",
-  alternates: { canonical: canonicalUrl("/terms") },
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -100,9 +100,10 @@ export default function TermsPage() {
         MUGEN records cookie-free page-view counts in its own database for an admin-only Site
         activity dashboard. We store only the page path, a timestamp, and a keyed visitor digest; we
         do not store raw IP addresses, user agents, or cross-site identifiers, and we respect Do Not
-        Track. These counts are used only to understand aggregate site usage and are not used for
-        advertising or sold to third parties. See the <Link href="/privacy">Privacy policy</Link>{" "}
-        for details.
+        Track. We also use Vercel Web Analytics, a cookie-free service from our hosting provider, to
+        measure aggregate page views and performance. These counts are used only to understand
+        aggregate site usage and are not used for advertising or sold to third parties. See the{" "}
+        <Link href="/privacy">Privacy policy</Link> for details.
       </p>
 
       <h2 data-reveal="rise" suppressHydrationWarning>
@@ -114,7 +115,7 @@ export default function TermsPage() {
       </p>
 
       <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
-        Effective date: 21 December 2026.
+        Effective date: 1 January 2027.
       </p>
     </div>
   );

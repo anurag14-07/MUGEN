@@ -13,8 +13,17 @@ export function RepoCard({ repo }: Readonly<{ repo: RepoCardData }>) {
       <ul className="card-meta mono" aria-label="Repository facts">
         {repo.primaryLanguage !== null ? <li>{repo.primaryLanguage}</li> : null}
         <li>{formatNumber(repo.stars)} stars</li>
-        <li>{formatNumber(repo.openIssuesCount)} open issues</li>
-        <li>{formatNumber(repo.beginnerIssueCount)} beginner</li>
+        <li>
+          {repo.openIssuesCount === 0
+            ? "No open issues"
+            : `${formatNumber(repo.openIssuesCount)} open issues`}
+        </li>
+        {repo.beginnerIssueCount > 0 ? (
+          <li>
+            {formatNumber(repo.beginnerIssueCount)} good first{" "}
+            {repo.beginnerIssueCount === 1 ? "issue" : "issues"}
+          </li>
+        ) : null}
         {repo.licenseSpdx !== null ? <li className="badge-license">{repo.licenseSpdx}</li> : null}
         <li>active {relativeTime(repo.pushedAt)}</li>
       </ul>

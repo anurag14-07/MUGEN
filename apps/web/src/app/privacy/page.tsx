@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RevealWords } from "@/components/RevealWords";
-import { canonicalUrl, pageTitle } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: pageTitle("Privacy"),
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy",
   description:
     "What MUGEN stores when you browse, sign in with GitHub, claim issues, earn EXP, submit repositories, receive in-app notifications, export data, or delete your account.",
-  alternates: { canonical: canonicalUrl("/privacy") },
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
@@ -25,18 +25,31 @@ export default function PrivacyPage() {
       </h2>
       <p data-reveal="rise" suppressHydrationWarning>
         You can browse repositories, issues, public profiles, and leaderboards without signing in.
-        Browsing does not create an account and sets no analytics or advertising cookies. MUGEN
-        loads no third-party trackers or external analytics scripts.
+        Browsing does not create an account and sets no analytics or advertising cookies. We do not
+        use advertising trackers, and our analytics tools are cookie-free and do not build a
+        cross-site profile of you.
       </p>
       <p data-reveal="rise" suppressHydrationWarning>
-        We do collect first-party, privacy-friendly page-view counts so administrators can see which
+        We collect first-party, privacy-friendly page-view counts so administrators can see which
         pages are used. When JavaScript is enabled and your browser does not send Do Not Track, a
         small beacon sends the page pathname to our own <code>/api/analytics/collect</code>{" "}
         endpoint. We store the normalized path, the timestamp, and a keyed HMAC digest derived from
         your IP address and user agent; the raw IP address and user agent are never stored in this
         table, and the digest is used only to count unique and returning visitors. Admin and API
-        paths are not tracked. These analytics are stored in our own Postgres database and are not
-        shared with third parties.
+        paths are not tracked. These first-party counts are stored in our own Postgres database and
+        are not shared with third parties.
+      </p>
+      <p data-reveal="rise" suppressHydrationWarning>
+        We also use Vercel Web Analytics, provided by our hosting provider Vercel, to measure
+        aggregate page views and page performance. It records information such as the page path,
+        referrer, and basic browser, device, and approximate location information. Vercel Web
+        Analytics is cookie-free and does not create a persistent visitor identifier in your
+        browser; Vercel processes this data on our behalf to help us understand site usage and
+        performance. See{" "}
+        <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">
+          Vercel&apos;s privacy policy
+        </a>{" "}
+        for how Vercel handles it.
       </p>
       <p data-reveal="rise" suppressHydrationWarning>
         Like most web servers, the hosting platform&apos;s access logs record basic technical
@@ -145,8 +158,8 @@ export default function PrivacyPage() {
         Signed-in browsers store only the essential Auth.js cookies needed for session and sign-in
         (session, CSRF, callback URL, and short-lived OAuth state). They are HttpOnly where
         applicable, Secure in production, and SameSite=Lax. We use no advertising or analytics
-        cookies; first-party page-view analytics is cookie-free and does not create a persistent
-        visitor identifier in your browser.
+        cookies; both our first-party page-view analytics and Vercel Web Analytics are cookie-free
+        and do not create a persistent visitor identifier in your browser.
       </p>
 
       <h2 data-reveal="rise" suppressHydrationWarning>
@@ -166,7 +179,7 @@ export default function PrivacyPage() {
       </p>
 
       <p className="settings-help" data-reveal="rise" suppressHydrationWarning>
-        Effective date: 21 December 2026.
+        Effective date: 1 January 2027.
       </p>
     </div>
   );
