@@ -154,9 +154,51 @@ describe("SiteHeader", () => {
 });
 
 describe("PaperFooter", () => {
-  it("links only to existing public routes with EXP naming", () => {
+  it("keeps brand, contacts, account shortcuts and copyright", () => {
     const html = clean(renderToStaticMarkup(createElement(PaperFooter)));
-    for (const href of [
+    for (const href of ["/settings/profile", "/settings/account", "/my-repo#track-your-projects"]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    expect(html).toContain('aria-label="Contacts"');
+    expect(html).toContain("Contacts");
+    const contacts = [
+      {
+        href: "https://github.com/anurag14-07/MUGEN",
+        label: "GitHub",
+      },
+      {
+        href: "https://www.linkedin.com/in/vishal-vishwakarma-693502382/",
+        label: "LinkedIn",
+      },
+      {
+        href: "https://x.com/Pe4rl_85",
+        label: "X",
+      },
+      {
+        href: "https://dev.to/vishal_vishwakarma_30e53a/mugen-infinity-2pgo",
+        label: "Dev",
+      },
+    ];
+    for (const contact of contacts) {
+      expect(html).toContain(`href="${contact.href}"`);
+      expect(html).toContain(`<span>${contact.label}</span>`);
+      expect(html).toContain(`aria-label="${contact.label} (opens in a new tab)"`);
+    }
+    expect((html.match(/class="paper-footer-contact-icon"/g) ?? []).length).toBe(4);
+    expect((html.match(/target="_blank"/g) ?? []).length).toBe(4);
+    expect((html.match(/rel="noopener noreferrer"/g) ?? []).length).toBe(4);
+    expect(html).toContain("Track your projects");
+    expect(html).toContain("© 2026 MUGEN Open Source. Hand-curated, never scraped.");
+    expect(html).toContain('class="paper-footer-legal"');
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/terms"');
+    expect(html).toContain(">Privacy</a>");
+    expect(html).toContain(">Terms</a>");
+    expect(html).not.toContain("Workspace");
+    expect(html).not.toContain("Resources");
+    expect(html).not.toContain("Postgres-backed catalog");
+    expect(html).not.toContain("GitHub sync via worker");
+    for (const removed of [
       "/projects",
       "/issues",
       "/leaderboard",
@@ -165,18 +207,12 @@ describe("PaperFooter", () => {
       "/how-points-work",
       "/my-repo",
       "/about",
-      "/privacy",
-      "/terms",
-      "/settings/profile",
-      "/settings/account",
-      "/my-repo#track-your-projects",
     ]) {
-      expect(html).toContain(`href="${href}"`);
+      expect(html).not.toContain(`href="${removed}"`);
     }
-    expect(html).toContain("EXP history");
-    expect(html).toContain("How EXP works");
-    expect(html).toContain("My repo");
-    expect(html).toContain("Track your projects");
+    expect(html).not.toContain("EXP history");
+    expect(html).not.toContain("How EXP works");
+    expect(html).not.toContain("About MUGEN");
     expect(html).not.toContain("/my/submissions");
     expect(html).not.toContain("My submissions");
     expect(html).not.toContain('href="/claims"');

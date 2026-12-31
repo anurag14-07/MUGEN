@@ -1425,15 +1425,6 @@ body.paper-body {
   letter-spacing: 0.14em;
 }
 
-.paper-status-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--paper-green);
-}
-
 /* --------------------------------------------------------------------------
  * Home hero: cursor-reactive network stage
  * ------------------------------------------------------------------------ */
@@ -2574,8 +2565,9 @@ body.paper-body {
 
 .paper-footer-inner {
   display: grid;
-  grid-template-columns: 1.6fr 0.8fr 0.8fr 1fr;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 160px) minmax(160px, 190px);
+  gap: 48px;
+  align-items: start;
   width: 100%;
   max-width: 1152px;
   margin: 0 auto;
@@ -2630,20 +2622,6 @@ body.paper-body {
   line-height: 1.6;
 }
 
-.paper-footer-status {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--paper-surface);
-  color: var(--paper-ink);
-  font-family: var(--paper-mono);
-  font-size: 10.5px;
-}
-
 .paper-footer-col {
   display: flex;
   flex-direction: column;
@@ -2680,9 +2658,30 @@ body.paper-body {
   cursor: pointer;
 }
 
+.paper-footer-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paper-footer-contact-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 .paper-footer-col a:hover,
 .paper-footer-login-btn:hover {
   color: var(--paper-accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.paper-footer-contact:hover {
+  text-decoration: none;
+}
+
+.paper-footer-contact:hover span {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -2720,6 +2719,7 @@ body.paper-body {
 .paper-footer-legal a:hover {
   color: var(--paper-accent-deep);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -2741,20 +2741,14 @@ body.paper-body {
  * Responsive
  * ------------------------------------------------------------------------ */
 
-@media (max-width: 1024px) {
-  .paper-footer-inner {
-    grid-template-columns: 1.4fr 1fr 1fr;
-  }
-}
-
 @media (max-width: 900px) {
   .paper-repo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .paper-footer-inner {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 140px) minmax(140px, 170px);
+    gap: 32px;
   }
 }
 
@@ -2926,7 +2920,7 @@ body.paper-body {
   .paper-footer-inner {
     grid-template-columns: 1fr;
     padding: 36px 18px;
-    gap: 24px;
+    gap: 28px;
   }
 
   .paper-footer-bottom-inner {
