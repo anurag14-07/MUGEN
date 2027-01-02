@@ -35,6 +35,12 @@ vi.mock("@/components/Pagination", () => ({
       ? null
       : createElement("a", { "data-testid": "next-page", href: path }, nextCursor),
 }));
+vi.mock("@/lib/site", () => ({
+  canonicalUrl: (path: string) => `https://mugen.example${path}`,
+  pageTitle: (page: string) => `${page} · MUGEN`,
+  SITE_NAME: "MUGEN",
+  SITE_TAGLINE: "Find a welcoming open-source repo.",
+}));
 
 import LeaderboardPage from "./page";
 
